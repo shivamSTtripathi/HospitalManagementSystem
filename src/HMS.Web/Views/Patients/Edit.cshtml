@@ -1,0 +1,33 @@
+@model PatientEditViewModel
+@{
+    ViewData["Title"] = $"Edit Patient - {Model.RegistrationNumber}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 fw-semibold mb-0">Edit Patient: <code>@Model.RegistrationNumber</code></h1><a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Back</a></div>
+<div class="card hms-card"><div class="card-body">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+    <form asp-action="Edit" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="RegistrationNumber" />
+        <div class="row g-3">
+            <div class="col-md-4"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="DateOfBirth" class="form-label"></label><input asp-for="DateOfBirth" class="form-control" type="date" /></div>
+            <div class="col-md-2"><label asp-for="Gender" class="form-label"></label><select asp-for="Gender" class="form-select">@foreach (var g in Model.Genders) { <option value="@g.Name">@g.Name</option> }</select></div>
+            <div class="col-md-3"><label asp-for="BloodGroup" class="form-label"></label><select asp-for="BloodGroup" class="form-select"><option value="">Unknown</option>@foreach (var bg in Model.BloodGroups) { <option value="@bg.Name">@bg.Name</option> }</select></div>
+            <div class="col-md-4"><label asp-for="ContactNumber" class="form-label"></label><input asp-for="ContactNumber" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="PatientType" class="form-label"></label><select asp-for="PatientType" class="form-select">@foreach (var pt in Model.PatientTypes) { <option value="@pt.Name">@pt.Name</option> }</select></div>
+            <div class="col-md-6"><label asp-for="AddressLine1" class="form-label"></label><input asp-for="AddressLine1" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="AddressLine2" class="form-label"></label><input asp-for="AddressLine2" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="State" class="form-label"></label><input asp-for="State" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="PinCode" class="form-label"></label><input asp-for="PinCode" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="Country" class="form-label"></label><input asp-for="Country" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="EmergencyContactName" class="form-label"></label><input asp-for="EmergencyContactName" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="EmergencyContactRelationship" class="form-label"></label><input asp-for="EmergencyContactRelationship" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="EmergencyContactNumber" class="form-label"></label><input asp-for="EmergencyContactNumber" class="form-control" /></div>
+            <div class="col-12"><label asp-for="AdministrativeNotes" class="form-label"></label><textarea asp-for="AdministrativeNotes" class="form-control" rows="2"></textarea></div>
+        </div>
+        <div class="mt-4"><button type="submit" class="btn btn-primary">Save Changes</button></div>
+    </form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

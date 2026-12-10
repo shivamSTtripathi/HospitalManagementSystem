@@ -1,0 +1,246 @@
+@model AppointmentBookViewModel
+@{
+    ViewData["Title"] = "Book Appointment";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Book Outpatient Appointment</h1>
+        <p class="text-muted small mb-0">Select hospital, branch, department, doctor, and date to load real-time available slots from doctor schedules.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to Appointments</a>
+</div>
+
+<form asp-action="Book" method="post" class="row g-3">
+    @Html.AntiForgeryToken()
+    <div class="col-12">
+        <div asp-validation-summary="All" class="text-danger small"></div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold small">Appointment Details</div>
+            <div class="card-body row g-3">
+                <div class="col-md-6">
+                    <label asp-for="HospitalId" class="form-label small">Hospital</label>
+                    <select asp-for="HospitalId" id="HospitalId" class="form-select form-select-sm" required>
+                        @foreach (var h in Model.Hospitals)
+                        {
+                            <option value="@h.Id">@h.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="BranchId" class="form-label small">Branch</label>
+                    <select asp-for="BranchId" id="BranchId" class="form-select form-select-sm" required>
+                        @foreach (var b in Model.Branches)
+                        {
+                            <option value="@b.Id">@b.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="DepartmentId" class="form-label small">Department</label>
+                    <select asp-for="DepartmentId" id="DepartmentId" class="form-select form-select-sm" required>
+                        @foreach (var d in Model.Departments)
+                        {
+                            <option value="@d.Id">@d.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="DoctorId" class="form-label small">Doctor</label>
+                    <select asp-for="DoctorId" id="DoctorId" class="form-select form-select-sm" required>
+                        @foreach (var doc in Model.Doctors)
+                        {
+                            <option value="@doc.Id">@doc.FullName (@doc.Specialization)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="PatientId" class="form-label small">Patient</label>
+                    <select asp-for="PatientId" id="PatientId" class="form-select form-select-sm" required>
+                        <option value="">-- Select Patient --</option>
+                        @foreach (var p in Model.Patients)
+                        {
+                            <option value="@p.Id">@p.FullName (@p.RegistrationNumber)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="AppointmentDate" class="form-label small">Date</label>
+                    <input asp-for="AppointmentDate" id="AppointmentDate" type="date" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="StartTime" class="form-label small">Start Time</label>
+                    <input asp-for="StartTime" id="StartTime" type="time" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="EndTime" class="form-label small">End Time</label>
+                    <input asp-for="EndTime" id="EndTime" type="time" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="AppointmentType" class="form-label small">Appointment Type</label>
+                    <select asp-for="AppointmentType" class="form-select form-select-sm">
+                        @if (Model.AppointmentTypes.Count == 0)
+                        {
+                            <option value="New Consultation">New Consultation</option>
+                            <option value="Follow-Up">Follow-Up</option>
+                        }
+                        else
+                        {
+                            @foreach (var t in Model.AppointmentTypes)
+                            {
+                                <option value="@t.Name">@t.Name</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ConsultationType" class="form-label small">Consultation Mode</label>
+                    <select asp-for="ConsultationType" class="form-select form-select-sm">
+                        @if (Model.ConsultationTypes.Count == 0)
+                        {
+                            <option value="In-Person">In-Person</option>
+                            <option value="Video">Video</option>
+                        }
+                        else
+                        {
+                            @foreach (var c in Model.ConsultationTypes)
+                            {
+                                <option value="@c.Name">@c.Name</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="ReasonForVisit" class="form-label small">Reason for Visit</label>
+                    <input asp-for="ReasonForVisit" class="form-control form-control-sm" placeholder="Chief symptoms or review reason" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="Notes" class="form-label small">Scheduling Notes</label>
+                    <textarea asp-for="Notes" rows="2" class="form-control form-control-sm"></textarea>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2-circle me-1"></i>Confirm Booking</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small d-flex justify-content-between align-items-center">
+                <span>Live Doctor Availability Slots</span>
+                <button type="button" id="refreshSlotsBtn" class="btn btn-sm btn-outline-primary py-0 px-2"><i class="bi bi-arrow-clockwise me-1"></i>Reload</button>
+            </div>
+            <div class="card-body">
+                <div id="slotsContainer" class="d-flex flex-wrap gap-2">
+                    @if (Model.InitialSlots.Count == 0)
+                    {
+                        <div class="text-muted small">No active availability slots configured for the selected doctor, branch, and date.</div>
+                    }
+                    else
+                    {
+                        @foreach (var s in Model.InitialSlots)
+                        {
+                            if (s.IsAvailable)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-success slot-btn"
+                                        data-start="@s.StartTime.ToString("HH:mm")" data-end="@s.EndTime.ToString("HH:mm")">
+                                    @s.StartTime.ToString("HH:mm") - @s.EndTime.ToString("HH:mm")
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="@s.UnavailableReason">
+                                    @s.StartTime.ToString("HH:mm") (@s.UnavailableReason)
+                                </button>
+                            }
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const hospSel = document.getElementById('HospitalId');
+            const branchSel = document.getElementById('BranchId');
+            const deptSel = document.getElementById('DepartmentId');
+            const docSel = document.getElementById('DoctorId');
+            const patSel = document.getElementById('PatientId');
+            const dateInput = document.getElementById('AppointmentDate');
+            const startInput = document.getElementById('StartTime');
+            const endInput = document.getElementById('EndTime');
+            const slotsContainer = document.getElementById('slotsContainer');
+
+            function bindSlotButtons() {
+                document.querySelectorAll('.slot-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        startInput.value = btn.dataset.start;
+                        endInput.value = btn.dataset.end;
+                    });
+                });
+            }
+
+            async function loadSlots() {
+                if (!hospSel.value || !branchSel.value || !docSel.value || !dateInput.value) return;
+                slotsContainer.innerHTML = '<div class="text-muted small">Loading available slots...</div>';
+                const url = `/Appointments/LookupSlots?hospitalId=${hospSel.value}&branchId=${branchSel.value}&doctorId=${docSel.value}&date=${dateInput.value}`;
+                const resp = await fetch(url);
+                if (!resp.ok) {
+                    slotsContainer.innerHTML = '<div class="text-danger small">Could not load slots.</div>';
+                    return;
+                }
+                const slots = await resp.json();
+                if (!slots.length) {
+                    slotsContainer.innerHTML = '<div class="text-muted small">Doctor has no configured schedule on this day at the selected branch.</div>';
+                    return;
+                }
+                slotsContainer.innerHTML = '';
+                slots.forEach(s => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    const start = s.startTime.substring(0, 5);
+                    const end = s.endTime.substring(0, 5);
+                    if (s.isAvailable) {
+                        btn.className = 'btn btn-sm btn-outline-success slot-btn';
+                        btn.dataset.start = start;
+                        btn.dataset.end = end;
+                        btn.textContent = `${start} - ${end}`;
+                    } else {
+                        btn.className = 'btn btn-sm btn-outline-secondary';
+                        btn.disabled = true;
+                        btn.title = s.unavailableReason || 'Unavailable';
+                        btn.textContent = `${start} (${s.unavailableReason})`;
+                    }
+                    slotsContainer.appendChild(btn);
+                });
+                bindSlotButtons();
+            }
+
+            hospSel.addEventListener('change', async () => {
+                const resp = await fetch(`/Appointments/LookupBookingContext?hospitalId=${hospSel.value}`);
+                if (!resp.ok) return;
+                const data = await resp.json();
+                branchSel.innerHTML = data.branches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+                deptSel.innerHTML = data.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+                docSel.innerHTML = data.doctors.map(d => `<option value="${d.id}">${d.fullName} (${d.specialization})</option>`).join('');
+                patSel.innerHTML = '<option value="">-- Select Patient --</option>' + data.patients.map(p => `<option value="${p.id}">${p.fullName} (${p.registrationNumber})</option>`).join('');
+                await loadSlots();
+            });
+
+            branchSel.addEventListener('change', loadSlots);
+            docSel.addEventListener('change', loadSlots);
+            dateInput.addEventListener('change', loadSlots);
+            document.getElementById('refreshSlotsBtn').addEventListener('click', loadSlots);
+            bindSlotButtons();
+        })();
+    </script>
+}

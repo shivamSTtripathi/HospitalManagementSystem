@@ -1,0 +1,93 @@
+@using HMS.Domain.Enums
+@model ConsultationListViewModel
+@{
+    ViewData["Title"] = "OPD Consultations";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">OPD Clinical Consultations</h1>
+        <p class="text-muted small mb-0">Authorized outpatient clinical notes, vitals, and preliminary diagnoses restricted strictly by clinical RBAC.</p>
+    </div>
+    <a asp-controller="Opd" asp-action="Queue" class="btn btn-sm btn-primary"><i class="bi bi-list-ol me-1"></i>Open From OPD Queue</a>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm">
+                <option value="">All Hospitals</option>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Query.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm">
+                <option value="">All Doctors</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id" selected="@(Model.Query.DoctorId == d.Id)">@d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Status</label>
+            <select name="Status" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<ConsultationStatus>()">
+                <option value="">All</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Search</label>
+            <div class="d-flex gap-1">
+                <input name="Search" value="@Model.Query.Search" placeholder="Consultation # / Patient / Chief Complaint..." class="form-control form-control-sm" />
+                <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Consult #</th>
+                    <th>Patient</th>
+                    <th>Doctor / Dept</th>
+                    <th>Chief Complaint</th>
+                    <th>Preliminary Diagnosis</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Result.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No consultations found.</td></tr>
+                }
+                else
+                {
+                    @foreach (var c in Model.Result.Items)
+                    {
+                        <tr>
+                            <td class="small"><code>@c.ConsultationNumber</code><div class="text-muted">@c.ConsultationDateUtc.ToString("dd MMM yyyy HH:mm") UTC</div></td>
+                            <td class="small fw-semibold">@c.PatientName<div class="text-muted fw-normal">@c.PatientRegistrationNumber</div></td>
+                            <td class="small">Dr. @c.DoctorName<div class="text-muted">@c.DepartmentName</div></td>
+                            <td class="small">@c.ChiefComplaint</td>
+                            <td class="small text-muted">@(c.PreliminaryDiagnosis ?? "—")</td>
+                            <td><span class="badge @(c.Status == ConsultationStatus.Completed ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning")">@c.Status</span></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Workspace" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">@(c.Status == ConsultationStatus.Completed ? "View" : "Workspace")</a>
+                                <a asp-action="History" asp-route-patientId="@c.PatientId" class="btn btn-sm btn-outline-secondary">History</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

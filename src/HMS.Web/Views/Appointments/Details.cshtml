@@ -1,0 +1,112 @@
+@using HMS.Application.DTOs
+@using HMS.Domain.Enums
+@model AppointmentDetailDto
+@{
+    var a = Model.Appointment;
+    ViewData["Title"] = $"Appointment {a.AppointmentNumber}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Appointment <code>@a.AppointmentNumber</code></h1>
+        <p class="text-muted small mb-0">@a.HospitalName · @a.BranchName · @a.DepartmentName</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to List</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card hms-card mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold small">Booking Summary</span>
+                <span class="badge bg-primary">@a.Status</span>
+            </div>
+            <div class="card-body row g-3 small">
+                <div class="col-md-6"><strong>Patient:</strong> @a.PatientName (<code>@a.PatientRegistrationNumber</code>)<br /><span class="text-muted">@a.PatientContactNumber</span></div>
+                <div class="col-md-6"><strong>Doctor:</strong> Dr. @a.DoctorName (@a.DoctorCode)<br /><span class="text-muted">@a.Specialization</span></div>
+                <div class="col-md-6"><strong>Date & Time (@a.HospitalTimeZoneId):</strong> @a.AppointmentDate.ToString("dd MMM yyyy") · @a.StartTime.ToString("HH:mm") – @a.EndTime.ToString("HH:mm")</div>
+                <div class="col-md-6"><strong>Type / Mode:</strong> @a.AppointmentType / @a.ConsultationType</div>
+                @if (!string.IsNullOrWhiteSpace(a.ReasonForVisit))
+                {
+                    <div class="col-12"><strong>Reason:</strong> @a.ReasonForVisit</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(a.CancellationReason))
+                {
+                    <div class="col-12 text-danger"><strong>Cancellation / Reschedule Note:</strong> @a.CancellationReason</div>
+                }
+                @if (Model.OpdRegistrationId.HasValue)
+                {
+                    <div class="col-12">
+                        <div class="alert alert-info py-2 mb-0">
+                            OPD Registration Linked: <code>@Model.OpdNumber</code>
+                            <a asp-controller="Opd" asp-action="Queue" asp-route-hospitalId="@a.HospitalId" asp-route-doctorId="@a.DoctorId" asp-route-queueDate="@a.AppointmentDate.ToString("yyyy-MM-dd")" class="ms-2 fw-semibold">View OPD Queue</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold small">Workflow Actions</div>
+            <div class="card-body d-flex flex-wrap gap-2">
+                @if (a.Status == AppointmentStatus.Scheduled)
+                {
+                    <form asp-action="Confirm" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check-lg me-1"></i>Confirm Appointment</button>
+                    </form>
+                }
+                @if (a.Status is AppointmentStatus.Scheduled or AppointmentStatus.Confirmed)
+                {
+                    <form asp-action="MarkArrived" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <button type="submit" class="btn btn-sm btn-info text-white"><i class="bi bi-person-check me-1"></i>Mark Arrived</button>
+                    </form>
+                    <a asp-action="Reschedule" asp-route-id="@a.Id" class="btn btn-sm btn-outline-warning"><i class="bi bi-calendar-event me-1"></i>Reschedule</a>
+                }
+                @if (a.Status is AppointmentStatus.Scheduled or AppointmentStatus.Confirmed or AppointmentStatus.Arrived)
+                {
+                    @if (!Model.OpdRegistrationId.HasValue)
+                    {
+                        <a asp-controller="Opd" asp-action="Register" asp-route-appointmentId="@a.Id" class="btn btn-sm btn-success"><i class="bi bi-clipboard2-plus me-1"></i>Register for OPD</a>
+                    }
+                    <form asp-action="MarkNoShow" method="post" class="d-inline" onsubmit="return confirm('Mark this appointment as No-Show?');">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Mark No-Show</button>
+                    </form>
+                }
+                @if (a.Status is AppointmentStatus.Scheduled or AppointmentStatus.Confirmed or AppointmentStatus.Arrived or AppointmentStatus.InProgress)
+                {
+                    <form asp-action="Cancel" method="post" id="cancelForm" class="d-flex gap-2 ms-auto">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <input type="text" name="cancellationReason" class="form-control form-control-sm" placeholder="Cancellation reason..." required minlength="3" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap" onclick="return confirm('Cancel this appointment? This action cannot be undone.');">Cancel</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold small">Status Audit Timeline</div>
+            <div class="list-group list-group-flush small">
+                @foreach (var h in Model.StatusHistories)
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <strong>@(h.FromStatus.HasValue ? $"{h.FromStatus} → {h.ToStatus}" : h.ToStatus.ToString())</strong>
+                            <span class="text-muted">@h.ChangedAtUtc.ToString("dd MMM HH:mm") UTC</span>
+                        </div>
+                        <div class="text-muted">@h.Remarks</div>
+                        <div class="text-muted">By: @(h.ChangedBy ?? "system")</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

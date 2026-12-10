@@ -1,0 +1,108 @@
+@model OpdRegisterFormViewModel
+@{
+    ViewData["Title"] = "OPD Registration";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">@(Model.AppointmentId.HasValue ? $"Appointment Check-In ({Model.AppointmentNumber})" : "Walk-In / Direct OPD Registration")</h1>
+        <p class="text-muted small mb-0">Always reuse existing patient records. If registering a new patient, use the Patient Registry first.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Patients" asp-action="Register" class="btn btn-sm btn-outline-success"><i class="bi bi-person-plus me-1"></i>New Patient Registration</a>
+        <a asp-action="Registrations" class="btn btn-sm btn-outline-secondary">Back</a>
+    </div>
+</div>
+
+<form asp-action="Register" method="post" class="card hms-card">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="AppointmentId" />
+    <input type="hidden" asp-for="AppointmentNumber" />
+    <div class="card-body row g-3">
+        <div class="col-12"><div asp-validation-summary="All" class="text-danger small"></div></div>
+
+        <div class="col-md-4">
+            <label asp-for="HospitalId" class="form-label small">Hospital</label>
+            <select asp-for="HospitalId" id="HospitalId" class="form-select form-select-sm" required>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="BranchId" class="form-label small">Branch</label>
+            <select asp-for="BranchId" id="BranchId" class="form-select form-select-sm" required>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label asp-for="DepartmentId" class="form-label small">Department</label>
+            <select asp-for="DepartmentId" id="DepartmentId" class="form-select form-select-sm" required>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.Id">@d.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-md-5">
+            <label asp-for="PatientId" class="form-label small">Existing Patient</label>
+            <select asp-for="PatientId" id="PatientId" class="form-select form-select-sm" required>
+                <option value="">-- Select Patient --</option>
+                @foreach (var p in Model.Patients)
+                {
+                    <option value="@p.Id">@p.FullName (@p.RegistrationNumber · @p.ContactNumber)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label asp-for="DoctorId" class="form-label small">Consulting Doctor</label>
+            <select asp-for="DoctorId" id="DoctorId" class="form-select form-select-sm" required>
+                @foreach (var doc in Model.Doctors)
+                {
+                    <option value="@doc.Id">@doc.FullName (@doc.Specialization)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label asp-for="PriorityOrder" class="form-label small">Queue Priority</label>
+            <input asp-for="PriorityOrder" type="number" min="0" max="100" class="form-control form-control-sm" />
+        </div>
+
+        <div class="col-md-8">
+            <label asp-for="ChiefComplaint" class="form-label small">Chief Complaint</label>
+            <input asp-for="ChiefComplaint" class="form-control form-control-sm" placeholder="Primary symptom or visit purpose" />
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <div class="form-check">
+                <input asp-for="IsWalkIn" class="form-check-input" type="checkbox" />
+                <label asp-for="IsWalkIn" class="form-check-label small">Walk-In Patient</label>
+            </div>
+        </div>
+        <div class="col-12">
+            <label asp-for="Notes" class="form-label small">Registration Notes</label>
+            <textarea asp-for="Notes" rows="2" class="form-control form-control-sm"></textarea>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2-square me-1"></i>Register & Issue Queue Token</button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        document.getElementById('HospitalId').addEventListener('change', async function () {
+            const resp = await fetch(`/Appointments/LookupBookingContext?hospitalId=${this.value}`);
+            if (!resp.ok) return;
+            const data = await resp.json();
+            document.getElementById('BranchId').innerHTML = data.branches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            document.getElementById('DepartmentId').innerHTML = data.departments.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+            document.getElementById('DoctorId').innerHTML = data.doctors.map(d => `<option value="${d.id}">${d.fullName} (${d.specialization})</option>`).join('');
+            document.getElementById('PatientId').innerHTML = '<option value="">-- Select Patient --</option>' + data.patients.map(p => `<option value="${p.id}">${p.fullName} (${p.registrationNumber} · ${p.contactNumber})</option>`).join('');
+        });
+    </script>
+}

@@ -1,0 +1,20 @@
+
+# Visual Studio files
+.vs/
+
+# Build output
+**/bin/
+**/obj/
+
+# User-specific files
+*.user
+*.suo
+
+# Test results
+TestResults/
+
+# Cache files
+*.cache
+
+# Sensitive configuration (review before committing)
+*.slnLaunch.user

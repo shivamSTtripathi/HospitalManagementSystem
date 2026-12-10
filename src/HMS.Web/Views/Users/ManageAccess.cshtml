@@ -1,0 +1,134 @@
+@model ManageUserAccessViewModel
+@{
+    ViewData["Title"] = $"Manage Access - {Model.User.UserName}";
+    var grantIds = Model.User.ExplicitPermissions.Where(p => p.IsGranted).Select(p => p.PermissionId).ToHashSet();
+    var denyIds = Model.User.ExplicitPermissions.Where(p => !p.IsGranted).Select(p => p.PermissionId).ToHashSet();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Access Control: @Model.User.FullName (<code>@Model.User.UserName</code>)</h1>
+        <p class="text-muted small mb-0">Category: @Model.User.UserCategory · Effective Permissions: @Model.User.EffectivePermissions.Count</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to Users</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card hms-card mb-3">
+            <div class="card-header bg-white fw-semibold">1. Role Assignments</div>
+            <div class="card-body">
+                <form asp-action="AssignRoles" asp-route-id="@Model.User.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="hospitalId" value="@Model.PrimaryHospitalId" />
+                    <div class="border rounded p-2 mb-3" style="max-height: 240px; overflow-y: auto;">
+                        @foreach (var role in Model.AvailableRoles)
+                        {
+                            var isChecked = Model.SelectedRoleIds.Contains(role.Id);
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="selectedRoleIds" value="@role.Id" id="ur_@role.Id" checked="@isChecked" />
+                                <label class="form-check-label small" for="ur_@role.Id">@role.Name <span class="text-muted">(@role.Category)</span></label>
+                            </div>
+                        }
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Roles</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card hms-card mb-3">
+            <div class="card-header bg-white fw-semibold">2. Hospital / Branch / Department Scopes</div>
+            <div class="card-body">
+                <form asp-action="AssignScopes" asp-route-id="@Model.User.Id" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-6">
+                        <label class="form-label small">Hospital ID</label>
+                        <input name="hospitalId" value="@Model.PrimaryHospitalId" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Hospital Name</label>
+                        <input name="hospitalName" value="@Model.PrimaryHospitalName" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Branch ID (Optional)</label>
+                        <input name="branchId" value="@Model.PrimaryBranchId" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Branch Name</label>
+                        <input name="branchName" value="@Model.PrimaryBranchName" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Department ID (Optional)</label>
+                        <input name="departmentId" value="@Model.PrimaryDepartmentId" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small">Department Name</label>
+                        <input name="departmentName" value="@Model.PrimaryDepartmentName" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-12 mt-2">
+                        <button type="submit" class="btn btn-sm btn-primary">Save Scopes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold">3. Administrative Password Reset</div>
+            <div class="card-body">
+                <form asp-action="AdminResetPassword" asp-route-id="@Model.User.Id" method="post" class="d-flex gap-2">
+                    @Html.AntiForgeryToken()
+                    <input type="password" name="newPassword" class="form-control form-control-sm" placeholder="New strong password (min 10 chars)" required minlength="10" />
+                    <button type="submit" class="btn btn-sm btn-warning text-nowrap">Reset Password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card hms-card mb-3">
+            <div class="card-header bg-white fw-semibold">Calculated Effective Permissions (@Model.User.EffectivePermissions.Count)</div>
+            <div class="card-body small" style="max-height: 200px; overflow-y: auto;">
+                @if (Model.User.EffectivePermissions.Count == 0)
+                {
+                    <span class="text-muted">No effective permissions.</span>
+                }
+                else
+                {
+                    @foreach (var p in Model.User.EffectivePermissions)
+                    {
+                        <span class="badge bg-light text-dark border me-1 mb-1">@p</span>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold">4. User-Specific Permission Overrides (Grant / Explicit Deny)</div>
+            <div class="card-body">
+                <form asp-action="AssignUserPermissions" asp-route-id="@Model.User.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <input type="text" name="reason" class="form-control form-control-sm" placeholder="Audit reason for override (optional)" />
+                    </div>
+                    <div class="border rounded p-2 mb-3" style="max-height: 360px; overflow-y: auto;">
+                        @foreach (var grp in Model.PermissionGroups)
+                        {
+                            <div class="fw-semibold small text-primary mt-2">@grp.Name</div>
+                            @foreach (var perm in grp.Permissions)
+                            {
+                                <div class="d-flex justify-content-between align-items-center py-1 border-bottom small">
+                                    <code>@perm.Code</code>
+                                    <div class="d-flex gap-2">
+                                        <label class="text-success"><input type="checkbox" name="grantPermissionIds" value="@perm.Id" checked="@grantIds.Contains(perm.Id)" /> Grant</label>
+                                        <label class="text-danger"><input type="checkbox" name="denyPermissionIds" value="@perm.Id" checked="@denyIds.Contains(perm.Id)" /> Deny</label>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Permission Overrides</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

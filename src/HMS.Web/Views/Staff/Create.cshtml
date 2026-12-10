@@ -1,0 +1,30 @@
+@model StaffFormViewModel
+@{
+    ViewData["Title"] = Model.Id.HasValue ? "Edit Staff Member" : "Register Staff Member";
+    var actionName = Model.Id.HasValue ? "Edit" : "Create";
+}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 fw-semibold mb-0">@ViewData["Title"]</h1><a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back</a></div>
+<div class="card hms-card"><div class="card-body">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+    <form asp-action="@actionName" method="post">
+        @Html.AntiForgeryToken()
+        @if (Model.Id.HasValue) { <input type="hidden" asp-for="Id" /> <input type="hidden" asp-for="HospitalId" /> }
+        <div class="row g-3">
+            @if (!Model.Id.HasValue) {
+                <div class="col-md-4"><label asp-for="HospitalId" class="form-label">Hospital</label><select asp-for="HospitalId" class="form-select">@foreach (var h in Model.Hospitals) { <option value="@h.Id">@h.Name</option> }</select></div>
+            }
+            <div class="col-md-4"><label asp-for="BranchId" class="form-label">Branch</label><select asp-for="BranchId" class="form-select"><option value="">Hospital-wide</option>@foreach (var b in Model.Branches) { <option value="@b.Id">@b.Name (@b.HospitalName)</option> }</select></div>
+            <div class="col-md-4"><label asp-for="DepartmentId" class="form-label">Department</label><select asp-for="DepartmentId" class="form-select"><option value="">Unassigned</option>@foreach (var d in Model.Departments) { <option value="@d.Id">@d.Name (@d.HospitalName)</option> }</select></div>
+            <div class="col-md-4"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="ContactNumber" class="form-label"></label><input asp-for="ContactNumber" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="StaffCategory" class="form-label"></label><select asp-for="StaffCategory" class="form-select">@foreach (var c in Model.Categories) { <option value="@c.Name">@c.Name</option> }</select></div>
+            <div class="col-md-4"><label asp-for="Designation" class="form-label"></label><select asp-for="Designation" class="form-select">@foreach (var des in Model.Designations) { <option value="@des.Name">@des.Name</option> }</select></div>
+            <div class="col-md-4"><label asp-for="JoiningDate" class="form-label"></label><input asp-for="JoiningDate" class="form-control" type="date" /></div>
+            <div class="col-md-4"><label asp-for="EmployeeCode" class="form-label"></label><input asp-for="EmployeeCode" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="UserId" class="form-label">Existing Login User ID (Optional)</label><input asp-for="UserId" class="form-control" placeholder="Existing User Guid (no duplicate login created)" /></div>
+        </div>
+        <div class="mt-4"><button type="submit" class="btn btn-primary">Save Staff Member</button></div>
+    </form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

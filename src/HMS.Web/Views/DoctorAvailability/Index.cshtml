@@ -1,0 +1,285 @@
+@using HMS.Application.DTOs
+@using HMS.Domain.Enums
+@model DoctorAvailabilityIndexViewModel
+@{
+    ViewData["Title"] = "Doctor Availability & Leave";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Doctor Availability & Leave Management</h1>
+        <p class="text-muted small mb-0">Manage weekly branch schedules, scheduled breaks, and leave or holiday periods using the hospital's configured timezone.</p>
+    </div>
+    <a asp-controller="Appointments" asp-action="Book" class="btn btn-sm btn-primary">
+        <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+    </a>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm">
+                <option value="">All Authorized Hospitals</option>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Query.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Branch</label>
+            <select name="BranchId" class="form-select form-select-sm">
+                <option value="">All Branches</option>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id" selected="@(Model.Query.BranchId == b.Id)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm">
+                <option value="">All Doctors</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id" selected="@(Model.Query.DoctorId == d.Id)">@d.FullName (@d.DoctorCode)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel me-1"></i>Filter</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small d-flex justify-content-between align-items-center">
+                <span>Weekly Consultation Schedules</span>
+                <span class="badge bg-primary-subtle text-primary">@Model.Availabilities.Count</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Branch</th>
+                            <th>Day</th>
+                            <th>Hours</th>
+                            <th>Break</th>
+                            <th>Slot</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Availabilities.Count == 0)
+                        {
+                            <tr><td colspan="7" class="text-center text-muted py-4">No weekly availability schedules configured for the current filter.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model.Availabilities)
+                            {
+                                <tr>
+                                    <td class="small fw-semibold">@item.DoctorName<div class="text-muted fw-normal">@item.DoctorCode</div></td>
+                                    <td class="small">@item.BranchName</td>
+                                    <td class="small">@item.DayName</td>
+                                    <td class="small">@item.StartTime.ToString("HH:mm") - @item.EndTime.ToString("HH:mm")</td>
+                                    <td class="small text-muted">@(item.BreakStartTime.HasValue ? $"{item.BreakStartTime:HH\\:mm}-{item.BreakEndTime:HH\\:mm}" : "None")</td>
+                                    <td class="small">@item.SlotDurationMinutes m</td>
+                                    <td class="text-end">
+                                        <form asp-action="DeleteSchedule" method="post" class="d-inline" onsubmit="return confirm('Remove this weekly schedule?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input type="hidden" name="hospitalId" value="@item.HospitalId" />
+                                            <input type="hidden" name="branchId" value="@item.BranchId" />
+                                            <input type="hidden" name="doctorId" value="@item.DoctorId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Add Weekly Availability Rule</div>
+            <div class="card-body">
+                <form asp-action="CreateSchedule" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Hospital</label>
+                        <select name="HospitalId" class="form-select form-select-sm" required>
+                            @foreach (var h in Model.Hospitals)
+                            {
+                                <option value="@h.Id" selected="@(Model.CreateSchedule.HospitalId == h.Id)">@h.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Branch</label>
+                        <select name="BranchId" class="form-select form-select-sm" required>
+                            @foreach (var b in Model.Branches)
+                            {
+                                <option value="@b.Id" selected="@(Model.CreateSchedule.BranchId == b.Id)">@b.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small mb-1">Doctor</label>
+                        <select name="DoctorId" class="form-select form-select-sm" required>
+                            @foreach (var d in Model.Doctors)
+                            {
+                                <option value="@d.Id" selected="@(Model.CreateSchedule.DoctorId == d.Id)">@d.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small mb-1">Day of Week</label>
+                        <select name="DayOfWeek" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<DayOfWeek>()"></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-1">Start Time</label>
+                        <input type="time" name="StartTime" value="@Model.CreateSchedule.StartTime.ToString("HH:mm")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-1">End Time</label>
+                        <input type="time" name="EndTime" value="@Model.CreateSchedule.EndTime.ToString("HH:mm")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-1">Slot (mins)</label>
+                        <input type="number" name="SlotDurationMinutes" value="@Model.CreateSchedule.SlotDurationMinutes" min="5" max="120" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Break Start (opt.)</label>
+                        <input type="time" name="BreakStartTime" value="@Model.CreateSchedule.BreakStartTime?.ToString("HH:mm")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Break End (opt.)</label>
+                        <input type="time" name="BreakEndTime" value="@Model.CreateSchedule.BreakEndTime?.ToString("HH:mm")" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-12 pt-2">
+                        <button type="submit" class="btn btn-sm btn-primary w-100"><i class="bi bi-plus-circle me-1"></i>Save Schedule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small d-flex justify-content-between align-items-center">
+                <span>Leave & Unavailable Periods</span>
+                <span class="badge bg-warning-subtle text-warning">@Model.UnavailablePeriods.Count</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Type</th>
+                            <th>Local Window</th>
+                            <th>Reason</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.UnavailablePeriods.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-4">No leave or unavailable blocks recorded.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var u in Model.UnavailablePeriods)
+                            {
+                                <tr>
+                                    <td class="small fw-semibold">@u.DoctorName<div class="text-muted fw-normal">@(u.BranchName ?? "All Branches")</div></td>
+                                    <td><span class="badge bg-warning-subtle text-warning">@u.PeriodType</span></td>
+                                    <td class="small">@u.StartDateTimeLocal.ToString("dd MMM yyyy HH:mm") - @u.EndDateTimeLocal.ToString("dd MMM yyyy HH:mm")</td>
+                                    <td class="small">@u.Reason</td>
+                                    <td class="text-end">
+                                        <form asp-action="DeleteUnavailable" method="post" class="d-inline" onsubmit="return confirm('Remove this unavailable period?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@u.Id" />
+                                            <input type="hidden" name="hospitalId" value="@u.HospitalId" />
+                                            <input type="hidden" name="branchId" value="@Model.Query.BranchId" />
+                                            <input type="hidden" name="doctorId" value="@u.DoctorId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Record Doctor Leave / Unavailable Period</div>
+            <div class="card-body">
+                <form asp-action="CreateUnavailable" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Hospital</label>
+                        <select name="HospitalId" class="form-select form-select-sm" required>
+                            @foreach (var h in Model.Hospitals)
+                            {
+                                <option value="@h.Id" selected="@(Model.CreateUnavailable.HospitalId == h.Id)">@h.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Branch Scope</label>
+                        <select name="BranchId" class="form-select form-select-sm">
+                            <option value="">All Branches (Hospital-Wide)</option>
+                            @foreach (var b in Model.Branches)
+                            {
+                                <option value="@b.Id" selected="@(Model.CreateUnavailable.BranchId == b.Id)">@b.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small mb-1">Doctor</label>
+                        <select name="DoctorId" class="form-select form-select-sm" required>
+                            @foreach (var d in Model.Doctors)
+                            {
+                                <option value="@d.Id" selected="@(Model.CreateUnavailable.DoctorId == d.Id)">@d.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small mb-1">Type</label>
+                        <select name="PeriodType" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<DoctorUnavailablePeriodType>()"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">From (Hospital Time)</label>
+                        <input type="datetime-local" name="StartDateTimeLocal" value="@Model.CreateUnavailable.StartDateTimeLocal.ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">To (Hospital Time)</label>
+                        <input type="datetime-local" name="EndDateTimeLocal" value="@Model.CreateUnavailable.EndDateTimeLocal.ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Reason</label>
+                        <input type="text" name="Reason" class="form-control form-control-sm" placeholder="e.g., Annual Medical Leave / Conference" required />
+                    </div>
+                    <div class="col-12 pt-2">
+                        <button type="submit" class="btn btn-sm btn-warning w-100"><i class="bi bi-calendar-x me-1"></i>Block Time / Record Leave</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

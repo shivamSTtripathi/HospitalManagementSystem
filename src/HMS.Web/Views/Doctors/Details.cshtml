@@ -1,0 +1,20 @@
+@model HMS.Application.DTOs.DoctorDto
+@{
+    ViewData["Title"] = Model.FullName;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h1 class="h4 fw-semibold mb-1">@Model.FullName (<code>@Model.DoctorCode</code>)</h1><p class="text-muted small mb-0">@Model.Qualification · @Model.Specialization · Reg# @Model.MedicalRegistrationNumber</p></div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Edit</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back</a>
+    </div>
+</div>
+<div class="card hms-card"><div class="card-body row g-3 small">
+    <div class="col-md-4"><strong>Hospital:</strong> @Model.HospitalName</div>
+    <div class="col-md-4"><strong>Primary Branch:</strong> @(Model.PrimaryBranchName ?? "All Branches")</div>
+    <div class="col-md-4"><strong>Fee / Slot:</strong> INR @Model.ConsultationFee.ToString("N2") / @Model.DefaultSlotDurationMinutes mins</div>
+    <div class="col-md-4"><strong>Contact:</strong> @Model.ContactNumber · @Model.Email</div>
+    <div class="col-md-4"><strong>Experience:</strong> @Model.ExperienceYears years</div>
+    <div class="col-md-4"><strong>Status:</strong> @Model.EmploymentStatus (@(Model.IsActive ? "Active" : "Inactive"))</div>
+    <div class="col-12"><strong>Departments:</strong> @(Model.Departments.Count == 0 ? "None" : string.Join(", ", Model.Departments.Select(d => d.DepartmentName)))</div>
+</div></div>

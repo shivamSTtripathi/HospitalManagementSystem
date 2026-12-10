@@ -1,0 +1,93 @@
+@model HMS.Application.Common.Models.PagedResult<HMS.Application.DTOs.AuditLogDto>
+@{
+    ViewData["Title"] = "Security & Audit Logs";
+    var query = ViewBag.Query as HMS.Application.DTOs.AuditLogQuery ?? new HMS.Application.DTOs.AuditLogQuery();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Immutable Audit Trail</h1>
+        <p class="text-muted small mb-0">Read-only security and administrative audit records.</p>
+    </div>
+    <a asp-action="AuthLogs" class="btn btn-sm btn-outline-primary">Authentication History</a>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Search</label>
+            <input type="text" name="Search" value="@query.Search" class="form-control form-control-sm" placeholder="Actor, action, description, entity ID" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Module</label>
+            <input type="text" name="Module" value="@query.Module" class="form-control form-control-sm" placeholder="e.g. Users, RBAC, Auth" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Status</label>
+            <select name="Status" class="form-select form-select-sm">
+                <option value="">All</option>
+                @foreach (HMS.Domain.Enums.AuditActionStatus st in Enum.GetValues(typeof(HMS.Domain.Enums.AuditActionStatus)))
+                {
+                    <option value="@st" selected="@(query.Status == st)">@st</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Actor</th>
+                    <th>Module / Action</th>
+                    <th>Entity</th>
+                    <th>Status</th>
+                    <th>Description</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No audit records match your filter.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="small text-nowrap">@item.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="small">@(item.ActorUserName ?? "system")</td>
+                            <td class="small"><code>@item.Module.@item.Action</code></td>
+                            <td class="small">@item.EntityType @(item.EntityId is not null ? $"({item.EntityId})" : "")</td>
+                            <td>
+                                <span class="badge @(item.Status == HMS.Domain.Enums.AuditActionStatus.Success ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">@item.Status</span>
+                            </td>
+                            <td class="small">@item.Description</td>
+                            <td class="small text-muted">@(item.IpAddress ?? "-")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center small">
+            <span>Page @Model.PageNumber of @Model.TotalPages (@Model.TotalCount total)</span>
+            <div class="btn-group btn-group-sm">
+                <a class="btn btn-outline-secondary @(Model.HasPreviousPage ? "" : "disabled")"
+                   asp-action="Index" asp-route-PageNumber="@(Model.PageNumber - 1)" asp-route-Search="@query.Search" asp-route-Module="@query.Module">Previous</a>
+                <a class="btn btn-outline-secondary @(Model.HasNextPage ? "" : "disabled")"
+                   asp-action="Index" asp-route-PageNumber="@(Model.PageNumber + 1)" asp-route-Search="@query.Search" asp-route-Module="@query.Module">Next</a>
+            </div>
+        </div>
+    }
+</div>

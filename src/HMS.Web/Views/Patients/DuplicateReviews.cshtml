@@ -1,0 +1,34 @@
+@model HMS.Application.Common.Models.PagedResult<HMS.Application.DTOs.DuplicateReviewDto>
+@{
+    ViewData["Title"] = "Duplicate Patient Reviews";
+}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 fw-semibold mb-0">Duplicate Patient Reviews</h1><a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to Registry</a></div>
+<div class="card hms-card"><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>Primary Patient</th><th>Candidate Patient</th><th>Match Reason</th><th>Status</th><th class="text-end">Resolution</th></tr></thead>
+    <tbody>
+        @if (Model.Items.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">No duplicate reviews queued.</td></tr> }
+        else {
+            @foreach (var r in Model.Items) {
+                <tr>
+                    <td class="small"><code>@r.PrimaryRegistrationNumber</code> — @r.PrimaryPatientName</td>
+                    <td class="small"><code>@r.CandidateRegistrationNumber</code> — @r.CandidatePatientName</td>
+                    <td class="small">@r.MatchReason</td>
+                    <td><span class="badge bg-warning-subtle text-dark">@r.Status</span></td>
+                    <td class="text-end">
+                        @if (r.Status == HMS.Domain.Enums.DuplicateReviewStatus.PendingReview) {
+                            <form asp-action="ResolveDuplicate" method="post" class="d-inline-flex gap-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="reviewId" value="@r.Id" />
+                                <input type="hidden" name="reviewNotes" value="Verified by authorized officer" />
+                                <button name="status" value="@HMS.Domain.Enums.DuplicateReviewStatus.ConfirmedDistinct" class="btn btn-sm btn-outline-success">Confirm Distinct</button>
+                                <button name="status" value="@HMS.Domain.Enums.DuplicateReviewStatus.Dismissed" class="btn btn-sm btn-outline-secondary">Dismiss</button>
+                            </form>
+                        } else {
+                            <span class="small text-muted">@r.ReviewedBy</span>
+                        }
+                    </td>
+                </tr>
+            }
+        }
+    </tbody>
+</table></div></div>

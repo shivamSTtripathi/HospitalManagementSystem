@@ -1,0 +1,112 @@
+@using HMS.Domain.Enums
+@model AppointmentListViewModel
+@{
+    ViewData["Title"] = "Appointments";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Outpatient Appointments</h1>
+        <p class="text-muted small mb-0">Filter appointments by hospital, branch, department, doctor, date range, and status.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Calendar" class="btn btn-sm btn-outline-primary"><i class="bi bi-calendar3-week me-1"></i>Calendar View</a>
+        <a asp-action="Book" class="btn btn-sm btn-primary"><i class="bi bi-calendar-plus me-1"></i>Book Appointment</a>
+    </div>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm">
+                <option value="">All Hospitals</option>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Query.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm">
+                <option value="">All Doctors</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id" selected="@(Model.Query.DoctorId == d.Id)">@d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">From Date</label>
+            <input type="date" name="FromDate" value="@Model.Query.FromDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">To Date</label>
+            <input type="date" name="ToDate" value="@Model.Query.ToDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Status</label>
+            <select name="Status" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<AppointmentStatus>()">
+                <option value="">All Statuses</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Search</label>
+            <div class="d-flex gap-1">
+                <input name="Search" value="@Model.Query.Search" placeholder="Apt # / Name..." class="form-control form-control-sm" />
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Apt #</th>
+                    <th>Schedule</th>
+                    <th>Patient</th>
+                    <th>Doctor / Dept</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Result.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No appointments found matching your filters.</td></tr>
+                }
+                else
+                {
+                    @foreach (var a in Model.Result.Items)
+                    {
+                        var badgeClass = a.Status switch
+                        {
+                            AppointmentStatus.Confirmed => "bg-primary-subtle text-primary",
+                            AppointmentStatus.Arrived => "bg-info-subtle text-info",
+                            AppointmentStatus.InProgress => "bg-warning-subtle text-warning",
+                            AppointmentStatus.Completed => "bg-success-subtle text-success",
+                            AppointmentStatus.Cancelled or AppointmentStatus.NoShow => "bg-danger-subtle text-danger",
+                            _ => "bg-secondary-subtle text-secondary"
+                        };
+                        <tr>
+                            <td class="small"><code>@a.AppointmentNumber</code></td>
+                            <td class="small fw-semibold">@a.AppointmentDate.ToString("dd MMM yyyy")<div class="text-muted fw-normal">@a.StartTime.ToString("HH:mm") - @a.EndTime.ToString("HH:mm")</div></td>
+                            <td class="small fw-semibold">@a.PatientName<div class="text-muted fw-normal">@a.PatientRegistrationNumber · @a.PatientContactNumber</div></td>
+                            <td class="small">Dr. @a.DoctorName<div class="text-muted">@a.DepartmentName · @a.BranchName</div></td>
+                            <td class="small">@a.AppointmentType<div class="text-muted">@a.ConsultationType</div></td>
+                            <td><span class="badge @badgeClass">@a.Status</span></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Manage</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

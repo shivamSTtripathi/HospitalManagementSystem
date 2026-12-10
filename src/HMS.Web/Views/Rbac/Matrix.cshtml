@@ -1,0 +1,144 @@
+@model PermissionMatrixViewModel
+@{
+    ViewData["Title"] = "Module Permission Matrix";
+    var activePerms = Model.ActiveRole?.Permissions.Select(p => p.Id).ToHashSet() ?? [];
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Interactive Role &amp; Permission Matrix</h1>
+        <p class="text-muted small mb-0">Configure module-wise <code>Module.Resource.Action</code> permissions with escalation &amp; system-role protections.</p>
+    </div>
+    <a asp-action="Roles" class="btn btn-sm btn-outline-secondary">Manage Roles</a>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Role Category</label>
+            <select name="category" class="form-select form-select-sm">
+                <option value="">All Categories</option>
+                @foreach (HMS.Domain.Enums.RoleCategory cat in Enum.GetValues(typeof(HMS.Domain.Enums.RoleCategory)))
+                {
+                    <option value="@cat" selected="@(Model.SelectedCategory == cat)">@cat</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Target Role</label>
+            <select name="roleId" class="form-select form-select-sm">
+                @foreach (var r in Model.Matrix.Roles)
+                {
+                    <option value="@r.Id" selected="@(Model.SelectedRoleId == r.Id)">
+                        @r.Name (@r.PermissionCount perms) @(r.IsSystemRole ? "[System]" : "[Custom]")
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Search Permissions</label>
+            <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="e.g. Patients, Billing, Approve" />
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Load</button>
+        </div>
+    </div>
+</form>
+
+@if (Model.ActiveRole is not null)
+{
+    <div class="card hms-card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div>
+                <span class="fw-semibold">Editing Role: @Model.ActiveRole.Name</span>
+                @if (Model.ActiveRole.IsSystemRole)
+                {
+                    <span class="badge bg-primary-subtle text-primary ms-2">Protected System Role</span>
+                }
+            </div>
+            <span class="small text-muted">Currently assigned: @Model.ActiveRole.Permissions.Count permission(s)</span>
+        </div>
+        <div class="card-body">
+            <form id="matrixSaveForm" asp-action="SaveRolePermissions" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="roleId" value="@Model.ActiveRole.Id" />
+                <input type="hidden" name="category" value="@Model.SelectedCategory" />
+
+                <div class="row g-3">
+                    @foreach (var group in Model.Matrix.PermissionGroups)
+                    {
+                        <div class="col-md-6">
+                            <div class="border rounded p-3 h-100 bg-light">
+                                <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
+                                    <span class="fw-semibold small text-primary">@group.Name</span>
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none toggle-group" data-group="@group.Code">Toggle All</button>
+                                </div>
+                                @foreach (var perm in group.Permissions)
+                                {
+                                    var isChecked = activePerms.Contains(perm.Id);
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input perm-checkbox group-@group.Code"
+                                               type="checkbox"
+                                               name="permissionIds"
+                                               value="@perm.Id"
+                                               id="p_@perm.Id"
+                                               checked="@isChecked" />
+                                        <label class="form-check-label small" for="p_@perm.Id">
+                                            <code>@perm.Code</code>
+                                            @if (perm.IsPlatformOnly)
+                                            {
+                                                <span class="badge bg-warning-subtle text-dark ms-1">Platform</span>
+                                            }
+                                            <span class="text-muted d-block">@perm.Description</span>
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="mt-4 d-flex justify-content-end">
+                    <button type="button" id="confirmSaveMatrixBtn" class="btn btn-primary">
+                        <i class="bi bi-shield-check me-1"></i>Save Permission Matrix
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.toggle-group').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const grp = btn.getAttribute('data-group');
+                const boxes = Array.from(document.querySelectorAll('.group-' + grp));
+                const allChecked = boxes.every(b => b.checked);
+                boxes.forEach(b => b.checked = !allChecked);
+            });
+        });
+
+        const saveBtn = document.getElementById('confirmSaveMatrixBtn');
+        if (saveBtn) {
+            saveBtn.addEventListener('click', () => {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: 'Confirm Permission Change',
+                        text: 'Updating role permissions affects all assigned users and is permanently audited.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Save Changes',
+                        cancelButtonText: 'Cancel'
+                    }).then(result => {
+                        if (result.isConfirmed) {
+                            document.getElementById('matrixSaveForm').submit();
+                        }
+                    });
+                } else {
+                    document.getElementById('matrixSaveForm').submit();
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,193 @@
+@model HMS.Web.ViewComponents.NavigationSidebarViewModel
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+}
+
+<aside id="hmsSidebar" class="hms-sidebar d-flex flex-column">
+    <div class="hms-brand d-flex align-items-center gap-2 px-3 py-3 border-bottom border-white border-opacity-10">
+        <i class="bi bi-hospital fs-4 text-teal"></i>
+        <div>
+            <div class="fw-semibold text-white lh-sm">Enterprise HMS</div>
+            <small class="text-white-50">Identity &amp; RBAC</small>
+        </div>
+    </div>
+
+    <nav class="nav flex-column px-2 py-2 gap-1 flex-grow-1">
+        @if (!Model.IsAuthenticated)
+        {
+            <a class="nav-link @(currentController == "Home" ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-activity me-2"></i>Platform Status
+            </a>
+            <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Portals</div>
+            <a class="nav-link" href="/SuperAdmin/Login"><i class="bi bi-shield-lock me-2"></i>Super Admin Login</a>
+            <a class="nav-link" href="/Admin/Login"><i class="bi bi-building-gear me-2"></i>Hospital Admin Login</a>
+            <a class="nav-link" href="/Staff/Login"><i class="bi bi-person-badge me-2"></i>Staff Login</a>
+            <a class="nav-link" href="/Patient/Login"><i class="bi bi-person-heart me-2"></i>Patient Login</a>
+        }
+        else
+        {
+            @if (Model.Has("Platform.Dashboard.View"))
+            {
+                <a class="nav-link @(currentArea == "SuperAdmin" ? "active" : "")" href="/SuperAdmin/Dashboard">
+                    <i class="bi bi-speedometer2 me-2"></i>Super Admin Dashboard
+                </a>
+            }
+            @if (Model.Has("Dashboard.HospitalAdmin.View"))
+            {
+                <a class="nav-link @(currentArea == "Admin" ? "active" : "")" href="/Admin/Dashboard">
+                    <i class="bi bi-building-check me-2"></i>Hospital Dashboard
+                </a>
+            }
+            @if (Model.Has("Dashboard.Staff.View"))
+            {
+                <a class="nav-link @(currentArea == "Staff" ? "active" : "")" href="/Staff/Dashboard">
+                    <i class="bi bi-person-workspace me-2"></i>Staff Workspace
+                </a>
+            }
+            @if (Model.Has("Dashboard.Patient.View"))
+            {
+                <a class="nav-link @(currentArea == "Patient" ? "active" : "")" href="/Patient/Dashboard">
+                    <i class="bi bi-person-heart me-2"></i>Patient Portal
+                </a>
+            }
+
+            @if (Model.Has("Hospitals.Hospital.View") || Model.Has("Branches.Branch.View") || Model.Has("Departments.Department.View") || Model.Has("Doctors.Doctor.View") || Model.Has("Staff.Staff.View") || Model.Has("MasterData.MasterData.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Hospital Foundation</div>
+            }
+            @if (Model.Has("Hospitals.Hospital.View"))
+            {
+                <a class="nav-link @(currentController == "Hospitals" ? "active" : "")" asp-area="" asp-controller="Hospitals" asp-action="Index">
+                    <i class="bi bi-building me-2"></i>Hospitals
+                </a>
+            }
+            @if (Model.Has("Branches.Branch.View"))
+            {
+                <a class="nav-link @(currentController == "Branches" ? "active" : "")" asp-area="" asp-controller="Branches" asp-action="Index">
+                    <i class="bi bi-diagram-2 me-2"></i>Branches
+                </a>
+            }
+            @if (Model.Has("Departments.Department.View"))
+            {
+                <a class="nav-link @(currentController == "Departments" ? "active" : "")" asp-area="" asp-controller="Departments" asp-action="Index">
+                    <i class="bi bi-grid me-2"></i>Departments
+                </a>
+            }
+            @if (Model.Has("Doctors.Doctor.View"))
+            {
+                <a class="nav-link @(currentController == "Doctors" ? "active" : "")" asp-area="" asp-controller="Doctors" asp-action="Index">
+                    <i class="bi bi-heart-pulse-fill me-2"></i>Doctors
+                </a>
+            }
+            @if (Model.Has("Staff.Staff.View"))
+            {
+                <a class="nav-link @(currentController == "Staff" ? "active" : "")" asp-area="" asp-controller="Staff" asp-action="Index">
+                    <i class="bi bi-person-vcard me-2"></i>Staff Directory
+                </a>
+            }
+            @if (Model.Has("MasterData.MasterData.View"))
+            {
+                <a class="nav-link @(currentController == "MasterData" ? "active" : "")" asp-area="" asp-controller="MasterData" asp-action="Index">
+                    <i class="bi bi-database-gear me-2"></i>Master Data
+                </a>
+            }
+
+            @if (Model.Has("Patients.Patient.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Patients</div>
+                <a class="nav-link @(currentController == "Patients" ? "active" : "")" asp-area="" asp-controller="Patients" asp-action="Index">
+                    <i class="bi bi-people-fill me-2"></i>Patient Registry
+                </a>
+            }
+
+            @if (Model.Has("Doctors.Availability.View") || Model.Has("Appointments.Appointment.View") || Model.Has("OPD.OPDRegistration.View") || Model.Has("OPD.Queue.View") || Model.Has("OPD.Consultation.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">OPD & Appointments</div>
+            }
+            @if (Model.Has("Doctors.Availability.View"))
+            {
+                <a class="nav-link @(currentController == "DoctorAvailability" ? "active" : "")" asp-area="" asp-controller="DoctorAvailability" asp-action="Index">
+                    <i class="bi bi-clock-history me-2"></i>Doctor Availability
+                </a>
+            }
+            @if (Model.Has("Appointments.Appointment.View"))
+            {
+                <a class="nav-link @(currentController == "Appointments" && currentAction != "Calendar" ? "active" : "")" asp-area="" asp-controller="Appointments" asp-action="Index">
+                    <i class="bi bi-calendar-check me-2"></i>Appointments
+                </a>
+                <a class="nav-link @(currentController == "Appointments" && currentAction == "Calendar" ? "active" : "")" asp-area="" asp-controller="Appointments" asp-action="Calendar">
+                    <i class="bi bi-calendar3-week me-2"></i>Appointment Calendar
+                </a>
+            }
+            @if (Model.Has("OPD.OPDRegistration.View"))
+            {
+                <a class="nav-link @(currentController == "Opd" && currentAction == "Registrations" ? "active" : "")" asp-area="" asp-controller="Opd" asp-action="Registrations">
+                    <i class="bi bi-clipboard2-pulse me-2"></i>OPD Registrations
+                </a>
+            }
+            @if (Model.Has("OPD.Queue.View"))
+            {
+                <a class="nav-link @(currentController == "Opd" && currentAction == "Queue" ? "active" : "")" asp-area="" asp-controller="Opd" asp-action="Queue">
+                    <i class="bi bi-list-ol me-2"></i>OPD Queue Board
+                </a>
+            }
+            @if (Model.Has("OPD.Consultation.View"))
+            {
+                <a class="nav-link @(currentController == "Consultations" ? "active" : "")" asp-area="" asp-controller="Consultations" asp-action="Index">
+                    <i class="bi bi-journal-medical me-2"></i>OPD Consultations
+                </a>
+            }
+
+            @if (Model.Has("Users.User.View") || Model.Has("Roles.Role.View") || Model.Has("Permissions.Permission.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Administration</div>
+            }
+            @if (Model.Has("Users.User.View"))
+            {
+                <a class="nav-link @(currentController == "Users" ? "active" : "")" asp-area="" asp-controller="Users" asp-action="Index">
+                    <i class="bi bi-people me-2"></i>Users
+                </a>
+            }
+            @if (Model.Has("Roles.Role.View"))
+            {
+                <a class="nav-link @(currentController == "Rbac" && currentAction == "Roles" ? "active" : "")" asp-area="" asp-controller="Rbac" asp-action="Roles">
+                    <i class="bi bi-diagram-3 me-2"></i>Roles (66+)
+                </a>
+            }
+            @if (Model.Has("Permissions.Permission.View"))
+            {
+                <a class="nav-link @(currentController == "Rbac" && currentAction == "Matrix" ? "active" : "")" asp-area="" asp-controller="Rbac" asp-action="Matrix">
+                    <i class="bi bi-grid-3x3-gap me-2"></i>Permission Matrix
+                </a>
+            }
+
+            @if (Model.Has("AuditLogs.AuditLog.View") || Model.Has("AuditLogs.AuthLog.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Security &amp; Audit</div>
+            }
+            @if (Model.Has("AuditLogs.AuditLog.View"))
+            {
+                <a class="nav-link @(currentController == "AuditLogs" && currentAction == "Index" ? "active" : "")" asp-area="" asp-controller="AuditLogs" asp-action="Index">
+                    <i class="bi bi-journal-check me-2"></i>Audit Logs
+                </a>
+            }
+            @if (Model.Has("AuditLogs.AuthLog.View"))
+            {
+                <a class="nav-link @(currentController == "AuditLogs" && currentAction == "AuthLogs" ? "active" : "")" asp-area="" asp-controller="AuditLogs" asp-action="AuthLogs">
+                    <i class="bi bi-key me-2"></i>Auth History
+                </a>
+            }
+
+            <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Platform</div>
+            <a class="nav-link @(currentController == "Home" ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index">
+                <i class="bi bi-activity me-2"></i>Platform Status
+            </a>
+        }
+    </nav>
+
+    <div class="px-3 py-2 border-top border-white border-opacity-10 text-white-50 small">
+        Clean Architecture · .NET 10
+    </div>
+</aside>

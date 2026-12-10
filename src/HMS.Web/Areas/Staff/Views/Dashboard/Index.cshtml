@@ -1,0 +1,116 @@
+@model StaffDashboardDto
+@{
+    ViewData["Title"] = "Hospital Staff Workspace";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Welcome, @Model.FullName</h1>
+        <p class="text-muted small mb-0">Active roles: @(Model.Roles.Count == 0 ? "None" : string.Join(", ", Model.Roles))</p>
+    </div>
+    <span class="badge bg-success-subtle text-success px-3 py-2">
+        Last Login (UTC): @(Model.LastLoginAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "First Session")
+    </span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold">Assigned Hospitals &amp; Branches</div>
+            <div class="card-body small">
+                @if (Model.Hospitals.Count == 0)
+                {
+                    <div class="text-muted">No active hospital assignments.</div>
+                }
+                else
+                {
+                    <ul class="mb-2">
+                        @foreach (var h in Model.Hospitals)
+                        {
+                            <li><strong>@(h.HospitalName ?? h.HospitalId.ToString())</strong> @(h.IsPrimary ? "(Primary)" : "")</li>
+                        }
+                    </ul>
+                }
+                @if (Model.Branches.Count > 0)
+                {
+                    <div class="fw-semibold mt-2">Branches:</div>
+                    <ul class="mb-0">
+                        @foreach (var b in Model.Branches)
+                        {
+                            <li>@(b.BranchName ?? b.BranchId.ToString())</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold">Assigned Departments</div>
+            <div class="card-body small">
+                @if (Model.Departments.Count == 0)
+                {
+                    <div class="text-muted">All hospital departments (no department restriction assigned).</div>
+                }
+                else
+                {
+                    <ul class="mb-0">
+                        @foreach (var d in Model.Departments)
+                        {
+                            <li>@(d.DepartmentName ?? d.DepartmentId.ToString())</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold">Effective Permissions (@Model.EffectivePermissions.Count)</div>
+            <div class="card-body small" style="max-height: 220px; overflow-y: auto;">
+                @foreach (var perm in Model.EffectivePermissions)
+                {
+                    <span class="badge bg-light text-dark border me-1 mb-1">@perm</span>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card hms-card">
+    <div class="card-header bg-white fw-semibold">Recent Sign-In &amp; Security Activity</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Time (UTC)</th>
+                    <th>Event</th>
+                    <th>Portal</th>
+                    <th>Result</th>
+                    <th>IP Address</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.RecentOwnLogins.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-3">No authentication history yet.</td></tr>
+                }
+                else
+                {
+                    @foreach (var l in Model.RecentOwnLogins)
+                    {
+                        <tr>
+                            <td class="small">@l.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="small">@l.EventType</td>
+                            <td class="small">@l.PortalType</td>
+                            <td><span class="badge @(l.IsSuccess ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">@(l.IsSuccess ? "Success" : "Failed")</span></td>
+                            <td class="small">@(l.IpAddress ?? "-")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

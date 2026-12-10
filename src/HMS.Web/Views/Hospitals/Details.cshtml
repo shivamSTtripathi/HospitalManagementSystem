@@ -1,0 +1,25 @@
+@model HMS.Application.DTOs.HospitalDto
+@{
+    ViewData["Title"] = Model.Name;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">@Model.Name (<code>@Model.Code</code>)</h1>
+        <p class="text-muted small mb-0">@Model.HospitalType · @Model.TimeZoneId · @Model.CurrencyCode</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Edit</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back</a>
+    </div>
+</div>
+<div class="card hms-card">
+    <div class="card-body row g-3 small">
+        <div class="col-md-6"><strong>Address:</strong> @Model.AddressLine1 @Model.AddressLine2, @Model.City, @Model.State @Model.PinCode, @Model.Country</div>
+        <div class="col-md-3"><strong>Contact:</strong> @Model.ContactNumber</div>
+        <div class="col-md-3"><strong>Email:</strong> @Model.Email</div>
+        <div class="col-md-3"><strong>Reg #:</strong> @(Model.RegistrationNumber ?? "-")</div>
+        <div class="col-md-3"><strong>License #:</strong> @(Model.LicenseNumber ?? "-")</div>
+        <div class="col-md-3"><strong>Branches / Depts:</strong> @Model.BranchCount / @Model.DepartmentCount</div>
+        <div class="col-md-3"><strong>Status:</strong> @(Model.IsActive ? "Active" : "Inactive")</div>
+    </div>
+</div>

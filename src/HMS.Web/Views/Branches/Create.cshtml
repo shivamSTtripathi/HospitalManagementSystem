@@ -1,0 +1,31 @@
+@model BranchFormViewModel
+@{
+    ViewData["Title"] = Model.Id.HasValue ? "Edit Branch" : "Create Branch";
+    var actionName = Model.Id.HasValue ? "Edit" : "Create";
+}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 fw-semibold mb-0">@ViewData["Title"]</h1><a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back</a></div>
+<div class="card hms-card"><div class="card-body">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+    <form asp-action="@actionName" method="post">
+        @Html.AntiForgeryToken()
+        @if (Model.Id.HasValue) { <input type="hidden" asp-for="Id" /> <input type="hidden" asp-for="HospitalId" /> <input type="hidden" asp-for="Code" /> }
+        <div class="row g-3">
+            @if (!Model.Id.HasValue) {
+                <div class="col-md-4"><label asp-for="HospitalId" class="form-label">Hospital</label><select asp-for="HospitalId" class="form-select">@foreach (var h in Model.Hospitals) { <option value="@h.Id">@h.Name (@h.Code)</option> }</select></div>
+            }
+            <div class="col-md-4"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" readonly="@Model.Id.HasValue" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="AddressLine1" class="form-label"></label><input asp-for="AddressLine1" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="AddressLine2" class="form-label"></label><input asp-for="AddressLine2" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="State" class="form-label"></label><input asp-for="State" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="PinCode" class="form-label"></label><input asp-for="PinCode" class="form-control" /></div>
+            <div class="col-md-3"><label asp-for="Country" class="form-label"></label><input asp-for="Country" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="ContactNumber" class="form-label"></label><input asp-for="ContactNumber" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+            <div class="col-md-4 d-flex align-items-end"><div class="form-check"><input asp-for="IsMainBranch" class="form-check-input" /><label asp-for="IsMainBranch" class="form-check-label">Main Branch</label></div></div>
+        </div>
+        <div class="mt-4"><button type="submit" class="btn btn-primary">Save Branch</button></div>
+    </form>
+</div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

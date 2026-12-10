@@ -1,0 +1,129 @@
+@model UserListPageViewModel
+@{
+    ViewData["Title"] = "Users Directory";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">User Management</h1>
+        <p class="text-muted small mb-0">Manage hospital-scoped accounts, status, role assignments, and effective permissions.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Create User</a>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Search</label>
+            <input type="text" name="Search" value="@Model.Query.Search" class="form-control form-control-sm" placeholder="Name, username, email, employee code" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Category</label>
+            <select name="UserCategory" class="form-select form-select-sm">
+                <option value="">All Categories</option>
+                @foreach (HMS.Domain.Enums.UserPortalType cat in Enum.GetValues(typeof(HMS.Domain.Enums.UserPortalType)))
+                {
+                    <option value="@cat" selected="@(Model.Query.UserCategory == cat)">@cat</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Status</label>
+            <select name="IsActive" class="form-select form-select-sm">
+                <option value="">All</option>
+                <option value="true" selected="@(Model.Query.IsActive == true)">Active</option>
+                <option value="false" selected="@(Model.Query.IsActive == false)">Inactive</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Filter</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Full Name</th>
+                    <th>Username / Email</th>
+                    <th>Category</th>
+                    <th>Roles</th>
+                    <th>Status</th>
+                    <th>Last Login (UTC)</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Result.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No users match your criteria.</td></tr>
+                }
+                else
+                {
+                    @foreach (var user in Model.Result.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold small">@user.FullName</td>
+                            <td class="small">
+                                <div><code>@user.UserName</code></div>
+                                <div class="text-muted">@user.Email</div>
+                            </td>
+                            <td class="small">@user.UserCategory</td>
+                            <td class="small">
+                                @if (user.Roles.Count == 0)
+                                {
+                                    <span class="text-muted">None</span>
+                                }
+                                else
+                                {
+                                    @string.Join(", ", user.Roles)
+                                }
+                            </td>
+                            <td>
+                                @if (user.IsLockedOut)
+                                {
+                                    <span class="badge bg-danger-subtle text-danger">Locked</span>
+                                }
+                                else if (user.IsActive)
+                                {
+                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="small text-muted">@(user.LastLoginAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="ManageAccess" asp-route-id="@user.Id" class="btn btn-sm btn-outline-primary">Access &amp; Scopes</a>
+                                <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <form asp-action="ToggleStatus" asp-route-id="@user.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="isActive" value="@(!user.IsActive)" />
+                                    <button type="submit" class="btn btn-sm @(user.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                        @(user.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Result.TotalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center small">
+            <span>Showing page @Model.Result.PageNumber of @Model.Result.TotalPages (@Model.Result.TotalCount users)</span>
+            <div class="btn-group btn-group-sm">
+                <a class="btn btn-outline-secondary @(Model.Result.HasPreviousPage ? "" : "disabled")"
+                   asp-action="Index" asp-route-PageNumber="@(Model.Result.PageNumber - 1)" asp-route-Search="@Model.Query.Search">Previous</a>
+                <a class="btn btn-outline-secondary @(Model.Result.HasNextPage ? "" : "disabled")"
+                   asp-action="Index" asp-route-PageNumber="@(Model.Result.PageNumber + 1)" asp-route-Search="@Model.Query.Search">Next</a>
+            </div>
+        </div>
+    }
+</div>

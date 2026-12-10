@@ -1,0 +1,108 @@
+@using HMS.Domain.Enums
+@model ConsultationWorkspaceViewModel
+@{
+    ViewData["Title"] = Model.ConsultationNumber is not null ? $"Consultation {Model.ConsultationNumber}" : $"Open Consultation ({Model.OpdNumber})";
+    var isCompleted = Model.Status == ConsultationStatus.Completed;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">@ViewData["Title"]</h1>
+        <p class="text-muted small mb-0">@Model.HospitalName · @Model.BranchName · @Model.DepartmentName · Dr. @Model.DoctorName</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="History" asp-route-patientId="@Model.PatientId" class="btn btn-sm btn-outline-info">Patient History</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">All Consultations</a>
+    </div>
+</div>
+
+<div class="card hms-card mb-3">
+    <div class="card-body py-2 row small align-items-center">
+        <div class="col-md-4"><strong>Patient:</strong> @Model.PatientName (<code>@Model.PatientRegistrationNumber</code>)</div>
+        <div class="col-md-3"><strong>Demographics:</strong> @Model.PatientGender @(Model.PatientAgeYears.HasValue ? $"· {Model.PatientAgeYears} yrs" : "") @(Model.PatientBloodGroup != null ? $"· {Model.PatientBloodGroup}" : "")</div>
+        <div class="col-md-3"><strong>OPD / Token:</strong> <code>@Model.OpdNumber</code> @(Model.TokenNumber.HasValue ? $"(#{Model.TokenNumber})" : "")</div>
+        <div class="col-md-2 text-end"><span class="badge @(isCompleted ? "bg-success" : "bg-warning text-dark")">@Model.Status</span></div>
+    </div>
+</div>
+
+@if (isCompleted)
+{
+    <div class="alert alert-success small">
+        <i class="bi bi-lock-fill me-2"></i>This consultation was completed and locked by <strong>@Model.CompletedBy</strong> on <strong>@Model.CompletedAtUtc?.ToString("dd MMM yyyy HH:mm") UTC</strong>.
+    </div>
+}
+
+<form method="post" class="row g-3">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="ConsultationId" />
+    <input type="hidden" asp-for="OpdRegistrationId" />
+    <input type="hidden" asp-for="OpdQueueId" />
+    <input type="hidden" asp-for="ConsultationNumber" />
+    <input type="hidden" asp-for="OpdNumber" />
+    <input type="hidden" asp-for="HospitalName" />
+    <input type="hidden" asp-for="BranchName" />
+    <input type="hidden" asp-for="DepartmentName" />
+    <input type="hidden" asp-for="DoctorName" />
+    <input type="hidden" asp-for="PatientId" />
+    <input type="hidden" asp-for="PatientRegistrationNumber" />
+    <input type="hidden" asp-for="PatientName" />
+    <input type="hidden" asp-for="PatientGender" />
+
+    <div class="col-12"><div asp-validation-summary="All" class="text-danger small"></div></div>
+
+    <div class="col-lg-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Vital Signs</div>
+            <div class="card-body row g-2">
+                <div class="col-6"><label asp-for="TemperatureCelsius" class="form-label small mb-1">Temp (°C)</label><input asp-for="TemperatureCelsius" class="form-control form-control-sm" step="0.1" readonly="@isCompleted" /></div>
+                <div class="col-6"><label asp-for="SpO2Percent" class="form-label small mb-1">SpO2 (%)</label><input asp-for="SpO2Percent" class="form-control form-control-sm" step="0.1" readonly="@isCompleted" /></div>
+                <div class="col-6"><label asp-for="SystolicBp" class="form-label small mb-1">Systolic BP</label><input asp-for="SystolicBp" class="form-control form-control-sm" readonly="@isCompleted" /></div>
+                <div class="col-6"><label asp-for="DiastolicBp" class="form-label small mb-1">Diastolic BP</label><input asp-for="DiastolicBp" class="form-control form-control-sm" readonly="@isCompleted" /></div>
+                <div class="col-6"><label asp-for="PulseRate" class="form-label small mb-1">Pulse (bpm)</label><input asp-for="PulseRate" class="form-control form-control-sm" readonly="@isCompleted" /></div>
+                <div class="col-6"><label asp-for="RespiratoryRate" class="form-label small mb-1">Resp Rate</label><input asp-for="RespiratoryRate" class="form-control form-control-sm" readonly="@isCompleted" /></div>
+                <div class="col-6"><label asp-for="WeightKg" class="form-label small mb-1">Weight (kg)</label><input asp-for="WeightKg" class="form-control form-control-sm" step="0.1" readonly="@isCompleted" /></div>
+                <div class="col-6"><label asp-for="HeightCm" class="form-label small mb-1">Height (cm)</label><input asp-for="HeightCm" class="form-control form-control-sm" step="0.1" readonly="@isCompleted" /></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold small">Clinical Assessment & Notes</div>
+            <div class="card-body row g-3">
+                <div class="col-12">
+                    <label asp-for="ChiefComplaint" class="form-label small">Chief Complaint</label>
+                    <input asp-for="ChiefComplaint" class="form-control form-control-sm" required readonly="@isCompleted" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Symptoms" class="form-label small">Symptoms</label>
+                    <textarea asp-for="Symptoms" rows="3" class="form-control form-control-sm" readonly="@isCompleted"></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ClinicalObservations" class="form-label small">Clinical Observations</label>
+                    <textarea asp-for="ClinicalObservations" rows="3" class="form-control form-control-sm" readonly="@isCompleted"></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ExaminationNotes" class="form-label small">Physical Examination Notes</label>
+                    <textarea asp-for="ExaminationNotes" rows="3" class="form-control form-control-sm" readonly="@isCompleted"></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="PreliminaryDiagnosis" class="form-label small">Preliminary Diagnosis</label>
+                    <textarea asp-for="PreliminaryDiagnosis" rows="3" class="form-control form-control-sm" readonly="@isCompleted"></textarea>
+                </div>
+                <div class="col-12">
+                    <label asp-for="DoctorNotes" class="form-label small">Doctor Remarks / Advice</label>
+                    <textarea asp-for="DoctorNotes" rows="2" class="form-control form-control-sm" readonly="@isCompleted"></textarea>
+                </div>
+
+                @if (!isCompleted)
+                {
+                    <div class="col-12 d-flex gap-2">
+                        <button type="submit" asp-action="SaveDraft" class="btn btn-sm btn-outline-primary"><i class="bi bi-save me-1"></i>Save Consultation Draft</button>
+                        <button type="submit" asp-action="Complete" class="btn btn-sm btn-success" onclick="return confirm('Complete and lock this consultation? Completed consultations cannot be modified later.');"><i class="bi bi-check-all me-1"></i>Complete & Lock Consultation</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</form>

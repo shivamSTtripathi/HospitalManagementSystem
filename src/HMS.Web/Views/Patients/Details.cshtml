@@ -1,0 +1,25 @@
+@model HMS.Application.DTOs.PatientDto
+@{
+    ViewData["Title"] = $"Patient {Model.RegistrationNumber}";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div><h1 class="h4 fw-semibold mb-1">@Model.FullName (<code>@Model.RegistrationNumber</code>)</h1><p class="text-muted small mb-0">@Model.HospitalName · @Model.PatientType · Registered @Model.RegisteredAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</p></div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Edit</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back</a>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-md-6"><div class="card hms-card h-100"><div class="card-header bg-white fw-semibold">Demographics &amp; Consent</div><div class="card-body small">
+        <div><strong>Gender / Age:</strong> @Model.Gender / @(Model.AgeYears?.ToString() ?? "-") yrs (DOB: @(Model.DateOfBirth?.ToString("yyyy-MM-dd") ?? "-"))</div>
+        <div><strong>Blood Group:</strong> @(Model.BloodGroup ?? "Unknown")</div>
+        <div><strong>Contact:</strong> @Model.ContactNumber · @(Model.Email ?? "-")</div>
+        <div><strong>Privacy Consent:</strong> @(Model.PrivacyConsentAccepted ? $"Accepted ({Model.ConsentCapturedAtUtc:yyyy-MM-dd})" : "Not Recorded")</div>
+        <div><strong>Status:</strong> @(Model.IsActive ? "Active" : "Inactive")</div>
+    </div></div></div>
+    <div class="col-md-6"><div class="card hms-card h-100"><div class="card-header bg-white fw-semibold">Addresses &amp; Emergency Contacts</div><div class="card-body small">
+        @foreach (var a in Model.Addresses) { <div><strong>@a.AddressType:</strong> @a.AddressLine1, @a.City, @a.State @a.PinCode, @a.Country</div> }
+        <hr class="my-2" />
+        @foreach (var c in Model.EmergencyContacts) { <div><strong>@c.ContactPersonName (@c.Relationship):</strong> @c.ContactNumber</div> }
+    </div></div></div>
+</div>

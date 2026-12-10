@@ -1,0 +1,211 @@
+@using HMS.Domain.Enums
+@inject HMS.Application.Interfaces.IPermissionEvaluator PermissionEvaluator
+@inject HMS.Application.Interfaces.ICurrentUserService CurrentUser
+@model OpdQueueBoardViewModel
+@{
+    ViewData["Title"] = "OPD Queue Board";
+    var userId = CurrentUser.UserGuidId ?? Guid.Empty;
+    var canManageQueue = userId != Guid.Empty && await PermissionEvaluator.HasPermissionAsync(userId, "OPD.Queue.Manage");
+    var canOpenConsult = userId != Guid.Empty && (await PermissionEvaluator.HasPermissionAsync(userId, "OPD.Consultation.View") || await PermissionEvaluator.HasPermissionAsync(userId, "OPD.Consultation.Create"));
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Daily OPD Waiting Queue</h1>
+        <p class="text-muted small mb-0">Real-time queue tokens with SignalR sync and safe refresh fallback.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <span id="signalrStatus" class="badge bg-secondary-subtle text-secondary">Sync: Connecting...</span>
+        <a asp-action="Queue" asp-route-hospitalId="@Model.Query.HospitalId" asp-route-branchId="@Model.Query.BranchId" asp-route-doctorId="@Model.Query.DoctorId" asp-route-queueDate="@Model.Query.QueueDate?.ToString("yyyy-MM-dd")" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</a>
+        <a asp-action="Register" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>New OPD Token</a>
+    </div>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm">
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Query.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Branch</label>
+            <select name="BranchId" class="form-select form-select-sm">
+                <option value="">All Branches</option>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id" selected="@(Model.Query.BranchId == b.Id)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm">
+                <option value="">All Doctors</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id" selected="@(Model.Query.DoctorId == d.Id)">@d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Queue Date</label>
+            <input type="date" name="QueueDate" value="@Model.Query.QueueDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Load Queue</button>
+        </div>
+    </div>
+</form>
+
+@if (canManageQueue && Model.Query.HospitalId.HasValue && Model.Query.DoctorId.HasValue)
+{
+    <div class="mb-3">
+        <form asp-action="CallNext" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="hospitalId" value="@Model.Query.HospitalId" />
+            <input type="hidden" name="branchId" value="@Model.Query.BranchId" />
+            <input type="hidden" name="departmentId" value="@Model.Query.DepartmentId" />
+            <input type="hidden" name="doctorId" value="@Model.Query.DoctorId" />
+            <input type="hidden" name="queueDate" value="@Model.Query.QueueDate?.ToString("yyyy-MM-dd")" />
+            <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-megaphone me-1"></i>Call Next Waiting Patient</button>
+        </form>
+    </div>
+}
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Token</th>
+                    <th>Patient</th>
+                    <th>Doctor / Dept</th>
+                    <th>OPD #</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                    <th class="text-end">Queue Controls</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No patients currently in the OPD queue for the selected criteria.</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        var badge = item.Status switch
+                        {
+                            QueueStatus.Waiting => "bg-secondary-subtle text-secondary",
+                            QueueStatus.Called => "bg-warning-subtle text-warning",
+                            QueueStatus.InConsultation => "bg-primary-subtle text-primary",
+                            QueueStatus.Completed => "bg-success-subtle text-success",
+                            QueueStatus.Skipped => "bg-info-subtle text-info",
+                            _ => "bg-danger-subtle text-danger"
+                        };
+                        <tr>
+                            <td><span class="badge bg-dark fs-6">#@item.TokenNumber</span>@(item.PriorityOrder > 0 ? $" <span class='badge bg-danger'>P{item.PriorityOrder}</span>" : "")</td>
+                            <td class="small fw-semibold">@item.PatientName<div class="text-muted fw-normal">@item.PatientRegistrationNumber · @item.PatientGender @(item.PatientAgeYears.HasValue ? $"{item.PatientAgeYears}y" : "")</div></td>
+                            <td class="small">Dr. @item.DoctorName<div class="text-muted">@item.DepartmentName · @item.BranchName</div></td>
+                            <td class="small"><code>@item.OpdNumber</code></td>
+                            <td><span class="badge @badge">@item.Status</span></td>
+                            <td class="small text-muted">@item.CurrentRemarks</td>
+                            <td class="text-end text-nowrap">
+                                @if (canManageQueue && (item.Status == QueueStatus.Waiting || item.Status == QueueStatus.Called))
+                                {
+                                    <form asp-action="StartConsultation" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="queueId" value="@item.Id" />
+                                        <input type="hidden" name="hospitalId" value="@item.HospitalId" />
+                                        <input type="hidden" name="branchId" value="@item.BranchId" />
+                                        <input type="hidden" name="doctorId" value="@item.DoctorId" />
+                                        <input type="hidden" name="queueDate" value="@item.QueueDate.ToString("yyyy-MM-dd")" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Start</button>
+                                    </form>
+                                    <form asp-action="Skip" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="queueId" value="@item.Id" />
+                                        <input type="hidden" name="hospitalId" value="@item.HospitalId" />
+                                        <input type="hidden" name="branchId" value="@item.BranchId" />
+                                        <input type="hidden" name="doctorId" value="@item.DoctorId" />
+                                        <input type="hidden" name="queueDate" value="@item.QueueDate.ToString("yyyy-MM-dd")" />
+                                        <button type="submit" class="btn btn-sm btn-outline-warning">Skip</button>
+                                    </form>
+                                }
+                                @if (canManageQueue && item.Status == QueueStatus.Skipped)
+                                {
+                                    <form asp-action="Requeue" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="queueId" value="@item.Id" />
+                                        <input type="hidden" name="hospitalId" value="@item.HospitalId" />
+                                        <input type="hidden" name="branchId" value="@item.BranchId" />
+                                        <input type="hidden" name="doctorId" value="@item.DoctorId" />
+                                        <input type="hidden" name="queueDate" value="@item.QueueDate.ToString("yyyy-MM-dd")" />
+                                        <button type="submit" class="btn btn-sm btn-outline-info">Requeue</button>
+                                    </form>
+                                }
+                                @if (canOpenConsult && item.Status != QueueStatus.Cancelled)
+                                {
+                                    <a asp-controller="Consultations" asp-action="Workspace" asp-route-opdRegistrationId="@item.OpdRegistrationId" class="btn btn-sm btn-primary">
+                                        @(item.ConsultationId.HasValue ? "Open Consultation" : "Consult")
+                                    </a>
+                                }
+                                @if (canManageQueue && item.Status is QueueStatus.Waiting or QueueStatus.Called or QueueStatus.Skipped)
+                                {
+                                    <form asp-action="CancelToken" method="post" class="d-inline" onsubmit="return confirm('Cancel this OPD token?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="queueId" value="@item.Id" />
+                                        <input type="hidden" name="hospitalId" value="@item.HospitalId" />
+                                        <input type="hidden" name="branchId" value="@item.BranchId" />
+                                        <input type="hidden" name="doctorId" value="@item.DoctorId" />
+                                        <input type="hidden" name="queueDate" value="@item.QueueDate.ToString("yyyy-MM-dd")" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x"></i></button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@@8.0.7/dist/browser/signalr.min.js" crossorigin="anonymous"></script>
+    <script>
+        (function () {
+            const statusEl = document.getElementById('signalrStatus');
+            const hospitalId = '@(Model.Query.HospitalId?.ToString() ?? "")';
+            if (!hospitalId || typeof signalR === 'undefined') {
+                statusEl.textContent = 'Sync: Manual Refresh';
+                return;
+            }
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl('/hubs/opd-queue')
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on('QueueUpdated', function () {
+                window.location.reload();
+            });
+
+            connection.start()
+                .then(function () {
+                    statusEl.className = 'badge bg-success-subtle text-success';
+                    statusEl.textContent = 'Live SignalR Connected';
+                    return connection.invoke('JoinHospitalQueueGroup', hospitalId);
+                })
+                .catch(function () {
+                    statusEl.className = 'badge bg-warning-subtle text-warning';
+                    statusEl.textContent = 'Sync: Manual Refresh';
+                });
+        })();
+    </script>
+}

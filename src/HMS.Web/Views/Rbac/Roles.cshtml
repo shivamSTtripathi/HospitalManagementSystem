@@ -1,0 +1,94 @@
+@model HMS.Application.Common.Models.PagedResult<HMS.Application.DTOs.RoleSummaryDto>
+@{
+    ViewData["Title"] = "Roles Directory";
+    var query = ViewBag.Query as HMS.Application.DTOs.RoleListQuery ?? new HMS.Application.DTOs.RoleListQuery();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">System &amp; Custom Roles (@Model.TotalCount)</h1>
+        <p class="text-muted small mb-0">66 mandatory system roles are protected from deletion or structural renaming; custom roles can be created per hospital.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Matrix" class="btn btn-sm btn-outline-primary"><i class="bi bi-grid-3x3-gap me-1"></i>Permission Matrix</a>
+        <a asp-action="CreateRole" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Create Custom Role</a>
+    </div>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Search</label>
+            <input type="text" name="Search" value="@query.Search" class="form-control form-control-sm" placeholder="Role name or description" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Category</label>
+            <select name="Category" class="form-select form-select-sm">
+                <option value="">All Categories</option>
+                @foreach (HMS.Domain.Enums.RoleCategory cat in Enum.GetValues(typeof(HMS.Domain.Enums.RoleCategory)))
+                {
+                    <option value="@cat" selected="@(query.Category == cat)">@cat</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            <a asp-action="Roles" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Role Name</th>
+                    <th>Category</th>
+                    <th>Type</th>
+                    <th>Permissions</th>
+                    <th>Users</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var role in Model.Items)
+                {
+                    <tr>
+                        <td class="small fw-semibold">
+                            @role.Name
+                            @if (!string.IsNullOrWhiteSpace(role.Description))
+                            {
+                                <div class="text-muted fw-normal">@role.Description</div>
+                            }
+                        </td>
+                        <td class="small">@role.Category</td>
+                        <td>
+                            @if (role.IsSystemRole)
+                            {
+                                <span class="badge bg-primary-subtle text-primary">System</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-info-subtle text-info">Custom</span>
+                            }
+                        </td>
+                        <td class="small">@role.PermissionCount</td>
+                        <td class="small">@role.UserCount</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Matrix" asp-route-roleId="@role.Id" class="btn btn-sm btn-outline-primary">Permissions</a>
+                            @if (!role.IsSystemRole)
+                            {
+                                <a asp-action="EditRole" asp-route-id="@role.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <form asp-action="DeleteRole" asp-route-id="@role.Id" method="post" class="d-inline" onsubmit="return confirm('Delete custom role @role.Name?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
