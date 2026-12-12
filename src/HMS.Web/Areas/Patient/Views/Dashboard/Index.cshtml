@@ -11,9 +11,12 @@
     <a asp-area="" asp-controller="Account" asp-action="ChangePassword" class="btn btn-sm btn-outline-primary">Change Password</a>
 </div>
 
-<div class="alert alert-info small mb-4">
-    <i class="bi bi-info-circle me-2"></i>
-    <strong>Phase 2 Identity Ready:</strong> Your patient account is authenticated and strictly isolated to your own profile permissions. Appointments, prescriptions, laboratory reports, and billing self-service modules will activate in Phases 3–9.
+<div class="alert alert-success d-flex justify-content-between align-items-center small mb-4">
+    <div>
+        <i class="bi bi-shield-check me-2"></i>
+        <strong>Patient Self-Service Portal Active:</strong> View your own appointments, prescriptions, approved lab/radiology reports, invoices, telemedicine sessions, and submit feedback.
+    </div>
+    <a asp-area="Patient" asp-controller="Portal" asp-action="Index" class="btn btn-sm btn-success ms-3">Open Health Portal</a>
 </div>
 
 <div class="row g-3">

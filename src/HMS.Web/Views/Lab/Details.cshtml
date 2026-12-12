@@ -1,0 +1,161 @@
+@using HMS.Application.DTOs
+@using HMS.Domain.Enums
+@model LabOrderDto
+@{
+    ViewData["Title"] = $"Lab Order {Model.OrderNumber}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Lab Order <code>@Model.OrderNumber</code> <span class="badge bg-primary ms-2">@Model.Status</span></h1>
+        <p class="text-muted small mb-0">@Model.PatientName (@Model.PatientRegistrationNumber) &middot; Dr. @Model.DoctorName &middot; @Model.DepartmentName</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.Items.Any(i => i.SampleStatus is LabSampleStatus.Pending or LabSampleStatus.Rejected))
+        {
+            <form asp-action="CollectSamples" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-warning"><i class="bi bi-upc-scan me-1"></i>Collect &amp; Barcode Samples</button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to LIS</a>
+    </div>
+</div>
+
+@if (Model.CriticalAlerts.Count > 0)
+{
+    @foreach (var alert in Model.CriticalAlerts)
+    {
+        <div class="alert @(alert.IsAcknowledged ? "alert-secondary" : "alert-danger") py-2 small d-flex justify-content-between align-items-center">
+            <div>
+                <strong>Critical Alert (@alert.Severity):</strong> @alert.TestName = <strong>@alert.CriticalValue</strong> (Ref: @alert.ReferenceSummary)
+                @if (alert.IsAcknowledged)
+                {
+                    <span class="ms-2 text-muted">&mdash; Ack by @alert.AcknowledgedBy</span>
+                }
+            </div>
+            @if (!alert.IsAcknowledged)
+            {
+                <form asp-action="AcknowledgeAlert" method="post" class="d-flex gap-1">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="alertId" value="@alert.Id" />
+                    <input type="hidden" name="orderId" value="@Model.Id" />
+                    <input name="notes" placeholder="Clinician ack note..." class="form-control form-control-sm" style="width: 180px;" />
+                    <button type="submit" class="btn btn-sm btn-danger">Acknowledge</button>
+                </form>
+            }
+        </div>
+    }
+}
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Test &amp; Sample</th>
+                    <th>Barcode</th>
+                    <th>Reference Range</th>
+                    <th>Result &amp; Flag</th>
+                    <th>Governance</th>
+                    <th class="text-end">Workflow Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    var flagBadge = item.AbnormalFlag switch
+                    {
+                        LabAbnormalFlag.CriticalHigh or LabAbnormalFlag.CriticalLow => "bg-danger",
+                        LabAbnormalFlag.High or LabAbnormalFlag.Low => "bg-warning text-dark",
+                        _ => "bg-success"
+                    };
+                    <tr class="small">
+                        <td>
+                            <strong>@item.TestName</strong> (<code>@item.TestCode</code>)
+                            <div class="text-muted">@item.SampleType &middot; Sample: @item.SampleStatus</div>
+                            @if (!string.IsNullOrWhiteSpace(item.RejectionReason))
+                            {
+                                <div class="text-danger">Rejected: @item.RejectionReason</div>
+                            }
+                        </td>
+                        <td><code>@(item.Barcode ?? "Not Collected")</code></td>
+                        <td>
+                            @if (item.NormalRangeLow.HasValue && item.NormalRangeHigh.HasValue)
+                            {
+                                <span>@item.NormalRangeLow - @item.NormalRangeHigh @item.Unit</span>
+                            }
+                            else
+                            {
+                                <span>@item.ReferenceRangeText</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(item.ResultValue))
+                            {
+                                <strong>@item.ResultValue @item.Unit</strong>
+                                <span class="badge @flagBadge ms-1">@item.AbnormalFlag</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Pending</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge bg-info text-dark">@item.ResultStatus</span>
+                            @if (item.IsVerified)
+                            {
+                                <div class="text-muted">Verified: @item.VerifiedBy</div>
+                            }
+                            @if (item.IsApproved)
+                            {
+                                <div class="text-success">Approved: @item.ApprovedBy</div>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (item.SampleStatus is LabSampleStatus.Collected or LabSampleStatus.Completed && !item.IsApproved)
+                            {
+                                <form asp-action="EnterResult" method="post" class="d-inline-flex gap-1 mb-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="orderId" value="@Model.Id" />
+                                    <input type="hidden" name="itemId" value="@item.Id" />
+                                    <input name="NumericResult" type="number" step="0.001" value="@item.NumericResult" placeholder="Numeric" class="form-control form-control-sm" style="width: 90px;" />
+                                    <input name="ResultValue" value="@item.ResultValue" placeholder="Text" class="form-control form-control-sm" style="width: 90px;" />
+                                    <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                </form>
+                            }
+                            @if (item.SampleStatus == LabSampleStatus.Collected && item.ResultStatus == LabResultStatus.Pending)
+                            {
+                                <form asp-action="RejectSample" method="post" class="d-inline-flex gap-1 ms-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="orderId" value="@Model.Id" />
+                                    <input type="hidden" name="itemId" value="@item.Id" />
+                                    <input name="RejectionReason" placeholder="Reject reason..." class="form-control form-control-sm" style="width: 120px;" required minlength="5" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                </form>
+                            }
+                            @if (item.ResultStatus == LabResultStatus.Entered)
+                            {
+                                <form asp-action="VerifyResult" method="post" class="d-inline ms-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="orderId" value="@Model.Id" />
+                                    <input type="hidden" name="itemId" value="@item.Id" />
+                                    <button type="submit" class="btn btn-sm btn-warning">Verify</button>
+                                </form>
+                            }
+                            @if (item.ResultStatus == LabResultStatus.Verified)
+                            {
+                                <form asp-action="ApproveResult" method="post" class="d-inline ms-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="orderId" value="@Model.Id" />
+                                    <input type="hidden" name="itemId" value="@item.Id" />
+                                    <button type="submit" class="btn btn-sm btn-success">Approve Report</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -185,6 +185,7 @@ public static class RbacSeeder
                 "Roles.SystemRole.Manage", "Permissions.Permission.View", "Permissions.Permission.Manage",
                 "AuditLogs.AuditLog.View", "AuditLogs.AuditLog.Export", "AuditLogs.AuthLog.View",
                 "Settings.System.View", "Settings.System.Configure", "Settings.Hospital.View",
+                "Wards.Ward.View", "Beds.Bed.View",
                 "Reports.Administrative.View", "Reports.Report.Export", "Reports.Report.Print"
             ],
             ["System Administrator"] =
@@ -228,9 +229,19 @@ public static class RbacSeeder
                 "Patients.Patient.View",
                 "Appointments.Appointment.View", "Appointments.Appointment.Create", "Appointments.Appointment.Edit", "Appointments.Appointment.Cancel", "Appointments.Appointment.Approve", "Appointments.Appointment.Reschedule", "Appointments.Appointment.Confirm",
                 "OPD.OPDRegistration.View", "OPD.OPDRegistration.Create", "OPD.Queue.View", "OPD.Queue.Manage",
-                "Billing.Invoice.View", "Billing.Discount.Approve", "Billing.Refund.Approve",
-                "HR.Employee.View", "HR.Employee.Create", "HR.Employee.Edit", "HR.Leave.Approve",
-                "Inventory.Item.View", "Inventory.PurchaseOrder.Approve",
+                "Wards.Ward.View", "Wards.Ward.Manage", "Beds.Bed.View", "Beds.Bed.Manage", "Beds.Bed.Allocate",
+                "IPD.Admission.View", "IPD.Admission.Approve", "Emergency.Case.View",
+                "Laboratory.TestMaster.View", "Laboratory.TestMaster.Manage",
+                "Radiology.Service.View", "Radiology.Service.Manage",
+                "Pharmacy.Medicine.View", "Pharmacy.Medicine.Create", "Pharmacy.Medicine.Edit", "Pharmacy.Stock.Manage",
+                "Billing.Invoice.View", "Billing.Invoice.Create", "Billing.Invoice.Edit", "Billing.Invoice.Approve", "Billing.Payment.Create", "Billing.Discount.Approve", "Billing.Refund.Approve", "Billing.Tax.Manage",
+                "Insurance.Provider.Manage", "Insurance.Claim.View",
+                "Accounts.Account.View", "Accounts.Account.Manage", "Accounts.Journal.View",
+                "OT.Schedule.View", "OT.Schedule.Manage", "BloodBank.Inventory.View",
+                "Ambulance.Vehicle.View", "Facility.Maintenance.View", "Facility.Maintenance.Manage",
+                "Telemedicine.Session.View", "Telemedicine.Session.Manage",
+                "HR.Employee.View", "HR.Employee.Create", "HR.Employee.Edit", "HR.Leave.Approve", "HR.Payroll.Manage",
+                "Inventory.Item.View", "Inventory.Item.Create", "Inventory.Item.Edit", "Inventory.Supplier.Manage", "Inventory.Requisition.Approve", "Inventory.PurchaseOrder.Approve", "Inventory.Stock.Adjust",
                 "Reports.Operational.View", "Reports.Financial.View", "Reports.Administrative.View", "Reports.Report.Export", "Reports.Report.Print"
             ],
             ["Branch Administrator"] =
@@ -245,7 +256,12 @@ public static class RbacSeeder
                 "Roles.Role.View", "Permissions.Permission.View",
                 "AuditLogs.AuditLog.View", "Settings.Hospital.View",
                 "Patients.Patient.View", "Appointments.Appointment.View", "Appointments.Appointment.Create", "Appointments.Appointment.Edit", "Appointments.Appointment.Cancel", "Appointments.Appointment.Reschedule", "Appointments.Appointment.Confirm",
-                "OPD.OPDRegistration.View", "OPD.OPDRegistration.Create", "OPD.Queue.View", "OPD.Queue.Manage", "Billing.Invoice.View",
+                "OPD.OPDRegistration.View", "OPD.OPDRegistration.Create", "OPD.Queue.View", "OPD.Queue.Manage",
+                "Wards.Ward.View", "Wards.Ward.Manage", "Beds.Bed.View", "Beds.Bed.Manage", "Beds.Bed.Allocate",
+                "IPD.Admission.View", "IPD.Admission.Approve", "Emergency.Case.View",
+                "Laboratory.TestMaster.View", "Radiology.Service.View",
+                "Pharmacy.Medicine.View", "Inventory.Item.View", "Inventory.Requisition.Approve",
+                "Billing.Invoice.View",
                 "Reports.Operational.View", "Reports.Administrative.View"
             ],
             ["Receptionist"] =
@@ -254,6 +270,8 @@ public static class RbacSeeder
                 "Patients.Patient.View", "Patients.Patient.Create", "Patients.Patient.Edit", "Patients.Patient.Print",
                 "Appointments.Appointment.View", "Appointments.Appointment.Create", "Appointments.Appointment.Edit", "Appointments.Appointment.Cancel", "Appointments.Appointment.Reschedule", "Appointments.Appointment.Confirm",
                 "OPD.OPDRegistration.View", "OPD.OPDRegistration.Create", "OPD.Queue.View", "OPD.Queue.Manage",
+                "Wards.Ward.View", "Beds.Bed.View", "IPD.Admission.View", "IPD.Admission.Create",
+                "Emergency.Case.View", "Emergency.Case.Register",
                 "Billing.Invoice.View", "Billing.Payment.Create", "Billing.Invoice.Print"
             ],
             ["Front Desk Executive"] =
@@ -287,8 +305,15 @@ public static class RbacSeeder
                 "OPD.OPDRegistration.View", "OPD.Queue.View", "OPD.Queue.Manage",
                 "OPD.Consultation.View", "OPD.Consultation.Create", "OPD.Consultation.Edit", "OPD.Consultation.Complete",
                 "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Record.Edit", "ClinicalRecords.Record.Sign", "ClinicalRecords.Record.Amend",
+                "ClinicalRecords.Allergy.View", "ClinicalRecords.Allergy.Manage",
                 "Prescriptions.Prescription.View", "Prescriptions.Prescription.Create", "Prescriptions.Prescription.Approve",
-                "Laboratory.Order.View", "Laboratory.Order.Create", "Radiology.Order.View", "Radiology.Order.Create",
+                "Wards.Ward.View", "Beds.Bed.View", "Beds.Bed.Allocate",
+                "IPD.Admission.View", "IPD.Admission.Create", "IPD.Admission.Approve", "IPD.Admission.Transfer", "IPD.Admission.Discharge", "IPD.DischargeClearance.Doctor",
+                "Nursing.Care.View", "Emergency.Case.View", "Emergency.Case.Register", "Emergency.Triage.Record", "Emergency.Treatment.Manage", "Emergency.Case.Close",
+                "Laboratory.TestMaster.View", "Laboratory.Order.View", "Laboratory.Order.Create", "Laboratory.CriticalAlert.Acknowledge", "Laboratory.Report.Print",
+                "Radiology.Service.View", "Radiology.Order.View", "Radiology.Order.Create",
+                "Pharmacy.Medicine.View", "Inventory.Item.View",
+                "OT.Schedule.View", "Telemedicine.Session.View", "Telemedicine.Session.Manage",
                 "Reports.Clinical.View"
             ],
             ["Senior Doctor"] =
@@ -297,9 +322,15 @@ public static class RbacSeeder
                 "Patients.Patient.View", "Appointments.Appointment.View", "Appointments.Appointment.Confirm", "Appointments.Appointment.Reschedule",
                 "OPD.OPDRegistration.View", "OPD.Queue.View", "OPD.Queue.Manage",
                 "OPD.Consultation.View", "OPD.Consultation.Create", "OPD.Consultation.Edit", "OPD.Consultation.Complete",
-                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Record.Edit", "ClinicalRecords.Record.Sign", "ClinicalRecords.Record.Amend", "ClinicalRecords.EmergencyAccess.Use",
+                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Record.Edit", "ClinicalRecords.Record.Sign", "ClinicalRecords.Record.Amend",
+                "ClinicalRecords.Allergy.View", "ClinicalRecords.Allergy.Manage", "ClinicalRecords.EmergencyAccess.Use",
                 "Prescriptions.Prescription.View", "Prescriptions.Prescription.Create", "Prescriptions.Prescription.Approve",
-                "Laboratory.Order.View", "Laboratory.Order.Create", "Radiology.Order.View", "Radiology.Order.Create",
+                "Wards.Ward.View", "Beds.Bed.View", "Beds.Bed.Allocate",
+                "IPD.Admission.View", "IPD.Admission.Create", "IPD.Admission.Approve", "IPD.Admission.Transfer", "IPD.Admission.Discharge", "IPD.DischargeClearance.Doctor",
+                "Nursing.Care.View", "Emergency.Case.View", "Emergency.Case.Register", "Emergency.Triage.Record", "Emergency.Treatment.Manage", "Emergency.Case.Close",
+                "Laboratory.TestMaster.View", "Laboratory.Order.View", "Laboratory.Order.Create", "Laboratory.CriticalAlert.Acknowledge", "Laboratory.Report.Print",
+                "Radiology.Service.View", "Radiology.Order.View", "Radiology.Order.Create",
+                "OT.Schedule.View", "Telemedicine.Session.View", "Telemedicine.Session.Manage",
                 "Reports.Clinical.View"
             ],
             ["Consultant"] =
@@ -308,9 +339,15 @@ public static class RbacSeeder
                 "Patients.Patient.View", "Appointments.Appointment.View",
                 "OPD.OPDRegistration.View", "OPD.Queue.View", "OPD.Queue.Manage",
                 "OPD.Consultation.View", "OPD.Consultation.Create", "OPD.Consultation.Edit", "OPD.Consultation.Complete",
-                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Record.Edit", "ClinicalRecords.Record.Sign",
+                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Record.Edit", "ClinicalRecords.Record.Sign", "ClinicalRecords.Record.Amend",
+                "ClinicalRecords.Allergy.View", "ClinicalRecords.Allergy.Manage",
                 "Prescriptions.Prescription.View", "Prescriptions.Prescription.Create", "Prescriptions.Prescription.Approve",
-                "Laboratory.Order.View", "Laboratory.Order.Create", "Radiology.Order.View", "Radiology.Order.Create"
+                "Wards.Ward.View", "Beds.Bed.View", "IPD.Admission.View", "IPD.Admission.Create", "IPD.Admission.Approve", "IPD.Admission.Discharge", "IPD.DischargeClearance.Doctor",
+                "Nursing.Care.View", "Emergency.Case.View", "Emergency.Treatment.Manage",
+                "Laboratory.TestMaster.View", "Laboratory.Order.View", "Laboratory.Order.Create", "Laboratory.CriticalAlert.Acknowledge", "Laboratory.Report.Print",
+                "Radiology.Service.View", "Radiology.Order.View", "Radiology.Order.Create",
+                "OT.Schedule.View", "OT.Schedule.Manage", "OT.Record.Manage",
+                "Telemedicine.Session.View", "Telemedicine.Session.Manage"
             ],
             ["Surgeon"] =
             [
@@ -318,9 +355,15 @@ public static class RbacSeeder
                 "Patients.Patient.View", "Appointments.Appointment.View",
                 "OPD.OPDRegistration.View", "OPD.Queue.View",
                 "OPD.Consultation.View", "OPD.Consultation.Create", "OPD.Consultation.Edit", "OPD.Consultation.Complete",
-                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Record.Edit", "ClinicalRecords.Record.Sign",
-                "Prescriptions.Prescription.View", "Prescriptions.Prescription.Create", "Laboratory.Order.View", "Laboratory.Order.Create",
-                "Radiology.Order.View", "Radiology.Order.Create"
+                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Record.Edit", "ClinicalRecords.Record.Sign", "ClinicalRecords.Record.Amend",
+                "ClinicalRecords.Allergy.View", "ClinicalRecords.Allergy.Manage",
+                "Prescriptions.Prescription.View", "Prescriptions.Prescription.Create", "Prescriptions.Prescription.Approve",
+                "Wards.Ward.View", "Beds.Bed.View", "IPD.Admission.View", "IPD.Admission.Create", "IPD.Admission.Approve", "IPD.DischargeClearance.Doctor",
+                "Nursing.Care.View", "Emergency.Case.View", "Emergency.Treatment.Manage",
+                "Laboratory.TestMaster.View", "Laboratory.Order.View", "Laboratory.Order.Create", "Laboratory.CriticalAlert.Acknowledge", "Laboratory.Report.Print",
+                "Radiology.Service.View", "Radiology.Order.View", "Radiology.Order.Create",
+                "OT.Schedule.View", "OT.Schedule.Manage", "OT.Record.Manage",
+                "Telemedicine.Session.View", "Telemedicine.Session.Manage"
             ],
             ["Visiting Consultant"] =
             [
@@ -352,63 +395,165 @@ public static class RbacSeeder
                 "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Doctors.Doctor.View", "Doctors.Availability.View", "MasterData.MasterData.View",
                 "Patients.Patient.View", "Appointments.Appointment.View",
                 "OPD.OPDRegistration.View", "OPD.Queue.View", "OPD.Queue.Manage", "OPD.Consultation.View",
-                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "Prescriptions.Prescription.View", "Laboratory.Order.View"
+                "Wards.Ward.View", "Beds.Bed.View", "Beds.Bed.Manage", "IPD.Admission.View", "IPD.DischargeClearance.Nursing",
+                "Nursing.Care.View", "Nursing.Care.Record", "Nursing.MAR.Administer",
+                "Emergency.Case.View", "Emergency.Triage.Record",
+                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Allergy.View",
+                "Prescriptions.Prescription.View", "Laboratory.TestMaster.View", "Laboratory.Order.View", "Laboratory.Sample.Collect", "Radiology.Order.View"
             ],
             ["Head Nurse"] =
             [
                 "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Doctors.Doctor.View", "Doctors.Availability.View", "MasterData.MasterData.View",
                 "Patients.Patient.View", "Appointments.Appointment.View",
                 "OPD.OPDRegistration.View", "OPD.Queue.View", "OPD.Queue.Manage", "OPD.Consultation.View",
-                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Record.Edit",
+                "Wards.Ward.View", "Beds.Bed.View", "Beds.Bed.Manage", "Beds.Bed.Allocate",
+                "IPD.Admission.View", "IPD.Admission.Transfer", "IPD.DischargeClearance.Nursing",
+                "Nursing.Care.View", "Nursing.Care.Record", "Nursing.MAR.Administer", "Nursing.Assignment.Manage",
+                "Emergency.Case.View", "Emergency.Triage.Record",
+                "ClinicalRecords.Record.View", "ClinicalRecords.Record.Create", "ClinicalRecords.Record.Edit", "ClinicalRecords.Allergy.View",
                 "Prescriptions.Prescription.View", "Laboratory.Order.View", "Reports.Clinical.View"
+            ],
+            ["Nursing Supervisor"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Patients.Patient.View",
+                "Wards.Ward.View", "Beds.Bed.View", "Beds.Bed.Manage", "Beds.Bed.Allocate",
+                "IPD.Admission.View", "IPD.Admission.Transfer", "IPD.DischargeClearance.Nursing",
+                "Nursing.Care.View", "Nursing.Care.Record", "Nursing.MAR.Administer", "Nursing.Assignment.Manage",
+                "ClinicalRecords.Record.View", "ClinicalRecords.Allergy.View", "Prescriptions.Prescription.View"
+            ],
+            ["Ward In-charge"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Patients.Patient.View",
+                "Wards.Ward.View", "Wards.Ward.Manage", "Beds.Bed.View", "Beds.Bed.Manage", "Beds.Bed.Allocate",
+                "IPD.Admission.View", "IPD.Admission.Transfer", "IPD.DischargeClearance.Nursing",
+                "Nursing.Care.View", "Nursing.Care.Record", "Nursing.Assignment.Manage",
+                "ClinicalRecords.Allergy.View"
+            ],
+            ["Emergency Department Staff"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Doctors.Doctor.View",
+                "Patients.Patient.View", "Patients.Patient.Create",
+                "Wards.Ward.View", "Beds.Bed.View", "Beds.Bed.Allocate", "IPD.Admission.View", "IPD.Admission.Create",
+                "Nursing.Care.View", "Nursing.Care.Record", "Nursing.MAR.Administer",
+                "ClinicalRecords.Record.View", "ClinicalRecords.Allergy.View",
+                "Emergency.Case.View", "Emergency.Case.Register", "Emergency.Triage.Record", "Emergency.Treatment.Manage", "Emergency.Case.Close"
+            ],
+            ["ICU Staff"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Patients.Patient.View",
+                "Wards.Ward.View", "Beds.Bed.View", "Beds.Bed.Manage", "IPD.Admission.View",
+                "Nursing.Care.View", "Nursing.Care.Record", "Nursing.MAR.Administer",
+                "ClinicalRecords.Record.View", "ClinicalRecords.Allergy.View", "Prescriptions.Prescription.View"
             ],
             ["Laboratory Technician"] =
             [
-                "Dashboard.Staff.View", "Patients.Patient.View", "Laboratory.Order.View",
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Doctors.Doctor.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "Laboratory.TestMaster.View", "Laboratory.Order.View",
                 "Laboratory.Sample.Collect", "Laboratory.Result.Process", "Laboratory.Report.Print"
             ],
             ["Laboratory Manager"] =
             [
-                "Dashboard.Staff.View", "Patients.Patient.View", "Laboratory.Order.View", "Laboratory.Sample.Collect",
-                "Laboratory.Result.Process", "Laboratory.Result.Verify", "Laboratory.Result.Approve", "Laboratory.Report.Print", "Reports.Clinical.View"
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Doctors.Doctor.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "Laboratory.TestMaster.View", "Laboratory.TestMaster.Manage", "Laboratory.Order.View", "Laboratory.Sample.Collect",
+                "Laboratory.Result.Process", "Laboratory.Result.Verify", "Laboratory.Result.Approve", "Laboratory.CriticalAlert.Acknowledge", "Laboratory.Report.Print", "Reports.Clinical.View"
             ],
             ["Radiologist"] =
             [
-                "Dashboard.Staff.View", "Patients.Patient.View", "Radiology.Order.View", "Radiology.Report.Create", "Radiology.Report.Approve"
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Doctors.Doctor.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "Radiology.Service.View", "Radiology.Order.View", "Radiology.Order.Schedule",
+                "Radiology.Report.Create", "Radiology.Report.Verify", "Radiology.Report.Approve", "Reports.Clinical.View"
             ],
             ["Radiology Technician"] =
             [
-                "Dashboard.Staff.View", "Patients.Patient.View", "Radiology.Order.View", "Radiology.Report.Create"
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Doctors.Doctor.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "Radiology.Service.View", "Radiology.Order.View", "Radiology.Order.Schedule"
+            ],
+            ["Diagnostic Department Manager"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Doctors.Doctor.View", "MasterData.MasterData.View",
+                "Patients.Patient.View",
+                "Laboratory.TestMaster.View", "Laboratory.TestMaster.Manage", "Laboratory.Order.View", "Laboratory.Sample.Collect",
+                "Laboratory.Result.Process", "Laboratory.Result.Verify", "Laboratory.Result.Approve", "Laboratory.CriticalAlert.Acknowledge", "Laboratory.Report.Print",
+                "Radiology.Service.View", "Radiology.Service.Manage", "Radiology.Order.View", "Radiology.Order.Schedule",
+                "Radiology.Report.Create", "Radiology.Report.Verify", "Radiology.Report.Approve",
+                "Reports.Clinical.View", "Reports.Operational.View"
             ],
             ["Pharmacist"] =
             [
-                "Dashboard.Staff.View", "Patients.Patient.View", "Prescriptions.Prescription.View", "Prescriptions.Prescription.Dispense",
-                "Pharmacy.Medicine.View", "Pharmacy.Prescription.Dispense"
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "Prescriptions.Prescription.View", "Prescriptions.Prescription.Dispense",
+                "ClinicalRecords.Allergy.View", "IPD.Admission.View", "IPD.DischargeClearance.Pharmacy",
+                "Pharmacy.Medicine.View", "Pharmacy.Prescription.Dispense", "Pharmacy.Sale.Create"
+            ],
+            ["Senior Pharmacist"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "Prescriptions.Prescription.View", "Prescriptions.Prescription.Approve", "Prescriptions.Prescription.Dispense",
+                "ClinicalRecords.Allergy.View", "IPD.Admission.View", "IPD.DischargeClearance.Pharmacy",
+                "Pharmacy.Medicine.View", "Pharmacy.Stock.Manage", "Pharmacy.Prescription.Dispense", "Pharmacy.Sale.Create", "Pharmacy.Return.Process"
             ],
             ["Pharmacy Manager"] =
             [
-                "Dashboard.Staff.View", "Patients.Patient.View", "Prescriptions.Prescription.View", "Prescriptions.Prescription.Dispense",
-                "Pharmacy.Medicine.View", "Pharmacy.Medicine.Create", "Pharmacy.Medicine.Edit", "Pharmacy.Stock.Manage", "Pharmacy.Prescription.Dispense",
-                "Reports.Operational.View"
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "Prescriptions.Prescription.View", "Prescriptions.Prescription.Dispense",
+                "ClinicalRecords.Allergy.View", "IPD.Admission.View", "IPD.DischargeClearance.Pharmacy",
+                "Pharmacy.Medicine.View", "Pharmacy.Medicine.Create", "Pharmacy.Medicine.Edit", "Pharmacy.Stock.Manage",
+                "Pharmacy.Prescription.Dispense", "Pharmacy.Sale.Create", "Pharmacy.Return.Process",
+                "Inventory.Item.View", "Inventory.Supplier.Manage", "Reports.Operational.View"
+            ],
+            ["Pharmacy Inventory Officer"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "MasterData.MasterData.View",
+                "Pharmacy.Medicine.View", "Pharmacy.Medicine.Create", "Pharmacy.Medicine.Edit", "Pharmacy.Stock.Manage",
+                "Inventory.Item.View", "Inventory.Supplier.Manage"
             ],
             ["Billing Executive"] =
             [
-                "Dashboard.Staff.View", "Patients.Patient.View", "Billing.Invoice.View", "Billing.Invoice.Create",
-                "Billing.Invoice.Edit", "Billing.Invoice.Print", "Billing.Payment.Create"
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "IPD.Admission.View", "IPD.DischargeClearance.Billing",
+                "Billing.Invoice.View", "Billing.Invoice.Create", "Billing.Invoice.Edit", "Billing.Invoice.Approve",
+                "Billing.Invoice.Print", "Billing.Payment.Create", "Insurance.Claim.View"
             ],
             ["Cashier"] =
             [
-                "Dashboard.Staff.View", "Patients.Patient.View", "Billing.Invoice.View", "Billing.Payment.Create", "Billing.Invoice.Print"
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "IPD.Admission.View", "IPD.DischargeClearance.Billing",
+                "Billing.Invoice.View", "Billing.Payment.Create", "Billing.Invoice.Print"
             ],
             ["Accountant"] =
             [
-                "Dashboard.Staff.View", "Billing.Invoice.View", "Reports.Financial.View", "Reports.Report.Export", "Reports.Report.Print"
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View",
+                "Billing.Invoice.View",
+                "Accounts.Account.View", "Accounts.Account.Manage", "Accounts.Journal.View", "Accounts.Journal.Post",
+                "Reports.Financial.View", "Reports.Report.Export", "Reports.Report.Print"
             ],
             ["Finance Manager"] =
             [
-                "Dashboard.Staff.View", "Billing.Invoice.View", "Billing.Invoice.Approve", "Billing.Invoice.Cancel",
-                "Billing.Refund.Approve", "Billing.Discount.Approve", "Insurance.Claim.View", "Insurance.Claim.Approve",
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "MasterData.MasterData.View",
+                "Billing.Invoice.View", "Billing.Invoice.Approve", "Billing.Invoice.Cancel",
+                "Billing.Refund.Approve", "Billing.Discount.Approve", "Billing.Tax.Manage",
+                "Insurance.Provider.Manage", "Insurance.Claim.View", "Insurance.Claim.Approve", "Insurance.Claim.Reject",
+                "Accounts.Account.View", "Accounts.Account.Manage", "Accounts.Journal.View", "Accounts.Journal.Post",
                 "Reports.Financial.View", "Reports.Report.Export", "Reports.Report.Print"
+            ],
+            ["Insurance Coordinator"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "IPD.Admission.View", "Billing.Invoice.View",
+                "Insurance.Provider.Manage", "Insurance.Claim.View", "Insurance.Claim.Create"
+            ],
+            ["TPA Executive"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "IPD.Admission.View", "Billing.Invoice.View",
+                "Insurance.Claim.View", "Insurance.Claim.Create"
+            ],
+            ["Claims Manager"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "IPD.Admission.View", "Billing.Invoice.View",
+                "Insurance.Provider.Manage", "Insurance.Claim.View", "Insurance.Claim.Create", "Insurance.Claim.Approve", "Insurance.Claim.Reject",
+                "Reports.Financial.View"
             ],
             ["HR Manager"] =
             [
@@ -424,19 +569,75 @@ public static class RbacSeeder
                 "Staff.Staff.View", "Staff.Staff.Create", "Staff.Staff.Edit", "MasterData.MasterData.View",
                 "HR.Employee.View", "HR.Employee.Create", "HR.Employee.Edit"
             ],
+            ["Procurement Officer"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "MasterData.MasterData.View",
+                "Inventory.Item.View", "Inventory.Item.Create", "Inventory.Item.Edit", "Inventory.Supplier.Manage"
+            ],
             ["Inventory Manager"] =
             [
-                "Dashboard.Staff.View", "Inventory.Item.View", "Inventory.Item.Create", "Inventory.Item.Edit", "Inventory.PurchaseOrder.Approve"
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "MasterData.MasterData.View",
+                "Inventory.Item.View", "Inventory.Item.Create", "Inventory.Item.Edit",
+                "Inventory.Supplier.Manage", "Inventory.Requisition.Approve", "Inventory.PurchaseOrder.Approve", "Inventory.Stock.Adjust",
+                "Reports.Operational.View"
+            ],
+            ["Storekeeper"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "MasterData.MasterData.View",
+                "Inventory.Item.View", "Inventory.Item.Create", "Inventory.Item.Edit", "Inventory.Stock.Adjust"
+            ],
+            ["OT Staff"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View", "Patients.Patient.View",
+                "IPD.Admission.View", "OT.Schedule.View", "OT.Schedule.Manage", "OT.Record.Manage"
+            ],
+            ["Blood Bank Officer"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "MasterData.MasterData.View",
+                "Patients.Patient.View", "IPD.Admission.View",
+                "BloodBank.Inventory.View", "BloodBank.Donor.Manage", "BloodBank.Bag.Issue"
+            ],
+            ["Payroll Officer"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Staff.Staff.View",
+                "HR.Employee.View", "HR.Leave.Approve", "HR.Payroll.Manage", "Reports.Financial.View"
+            ],
+            ["Ambulance Coordinator"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View",
+                "Patients.Patient.View", "Emergency.Case.View",
+                "Ambulance.Vehicle.View", "Ambulance.Trip.Dispatch"
+            ],
+            ["Ambulance Driver"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View",
+                "Ambulance.Vehicle.View", "Ambulance.Trip.Dispatch"
+            ],
+            ["Maintenance Manager"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View",
+                "Facility.Maintenance.View", "Facility.Maintenance.Manage", "Facility.Waste.Record"
+            ],
+            ["Housekeeping Manager"] =
+            [
+                "Dashboard.Staff.View", "Hospitals.Hospital.View", "Branches.Branch.View", "Departments.Department.View",
+                "Wards.Ward.View", "Beds.Bed.View", "Beds.Bed.Manage",
+                "Facility.Maintenance.View", "Facility.Waste.Record"
             ],
             ["Patient"] =
             [
                 "Dashboard.Patient.View", "Patients.Patient.ViewOwn", "Appointments.Appointment.ViewOwn",
                 "Appointments.Appointment.Create", "Appointments.Appointment.Cancel",
-                "ClinicalRecords.Record.ViewOwn", "Prescriptions.Prescription.ViewOwn", "Billing.Invoice.ViewOwn"
+                "ClinicalRecords.Record.ViewOwn", "Prescriptions.Prescription.ViewOwn", "Billing.Invoice.ViewOwn",
+                "Telemedicine.Portal.Access"
             ],
             ["Patient Attendant"] =
             [
                 "Dashboard.Patient.View", "Patients.Patient.ViewOwn", "Appointments.Appointment.ViewOwn"
+            ],
+            ["Insurance Reviewer"] =
+            [
+                "Insurance.Claim.View", "Billing.Invoice.View"
             ]
         };
     }

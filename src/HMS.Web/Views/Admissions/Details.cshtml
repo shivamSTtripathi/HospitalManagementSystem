@@ -1,0 +1,195 @@
+@using HMS.Domain.Enums
+@model AdmissionDetailsViewModel
+@{
+    var a = Model.Detail.Admission;
+    var ds = Model.Detail.DischargeSummary;
+    ViewData["Title"] = $"Admission {a.AdmissionNumber}";
+    var isDischarged = a.Status == AdmissionStatus.Discharged;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">IPD Admission <code>@a.AdmissionNumber</code> <span class="badge bg-primary ms-2">@a.Status</span></h1>
+        <p class="text-muted small mb-0">@a.PatientName (@a.PatientRegistrationNumber) &middot; Dr. @a.DoctorName &middot; @a.DepartmentName &middot; Ward/Bed: @(a.CurrentWardName is not null ? $"{a.CurrentWardName} / {a.CurrentBedNumber}" : "Unassigned")</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Nursing" asp-action="Index" asp-route-admissionId="@a.Id" class="btn btn-sm btn-outline-success">Nursing &amp; MAR</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to IPD</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card hms-card mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold small">Admission Overview &amp; Bed Transfer</span>
+                @if (a.Status == AdmissionStatus.Requested)
+                {
+                    <form asp-action="Approve" asp-route-id="@a.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-success">Approve Admission</button>
+                    </form>
+                }
+            </div>
+            <div class="card-body small">
+                <p class="mb-2"><strong>Diagnosis:</strong> @a.AdmittingDiagnosis</p>
+                @if (!isDischarged)
+                {
+                    <form asp-action="AllocateOrTransferBed" asp-route-id="@a.Id" method="post" class="row g-2 align-items-end border-top pt-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-5">
+                            <label class="form-label small mb-1">Target Available Bed</label>
+                            <select name="TargetBedId" class="form-select form-select-sm" required>
+                                <option value="">Select available bed...</option>
+                                @foreach (var b in Model.AvailableBeds)
+                                {
+                                    <option value="@b.Id">@b.WardName - @b.BedNumber (@b.DailyRate.ToString("N0"))</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small mb-1">Reason / Transfer Note</label>
+                            <input name="TransferReason" class="form-control form-control-sm" placeholder="Bed allocation / transfer..." />
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-sm btn-primary w-100">@(a.CurrentBedId.HasValue ? "Transfer Bed" : "Allocate Bed")</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <div class="card hms-card mb-3">
+            <div class="card-header bg-white fw-semibold small">Bed History (@Model.Detail.BedAssignments.Count)</div>
+            <div class="list-group list-group-flush">
+                @foreach (var ba in Model.Detail.BedAssignments)
+                {
+                    <div class="list-group-item small d-flex justify-content-between">
+                        <div>
+                            <strong>@ba.WardName / Bed @ba.BedNumber</strong>
+                            <div class="text-muted">@ba.TransferReason</div>
+                        </div>
+                        <span class="badge @(ba.IsCurrent ? "bg-success" : "bg-secondary")">@(ba.IsCurrent ? "Current" : "Released")</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold small">Daily IPD Progress Notes (@Model.Detail.ProgressNotes.Count)</div>
+            @if (!isDischarged)
+            {
+                <form asp-action="AddProgressNote" asp-route-id="@a.Id" method="post" class="card-body row g-2 border-bottom">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="DoctorId" value="@a.DoctorId" />
+                    <div class="col-md-4">
+                        <input name="NoteType" value="DailyProgress" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-8">
+                        <input name="ClinicalSummary" placeholder="Round findings / clinical progress..." class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-5"><input name="Assessment" placeholder="Assessment..." class="form-control form-control-sm" /></div>
+                    <div class="col-md-5"><input name="Plan" placeholder="Plan..." class="form-control form-control-sm" /></div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Add</button></div>
+                </form>
+            }
+            <div class="list-group list-group-flush">
+                @foreach (var pn in Model.Detail.ProgressNotes)
+                {
+                    <div class="list-group-item small">
+                        <div class="d-flex justify-content-between text-muted">
+                            <span>@pn.NoteType &middot; @pn.RecordedBy</span>
+                            <span>@pn.NoteDateUtc.ToString("dd MMM HH:mm")</span>
+                        </div>
+                        <div class="mt-1">@pn.ClinicalSummary</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold small">Multi-Clearance Discharge Workflow</div>
+            <div class="card-body small">
+                @if (ds is null)
+                {
+                    <form asp-action="PlanDischarge" asp-route-id="@a.Id" method="post" class="row g-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-12">
+                            <label class="form-label small mb-1">Final Diagnosis</label>
+                            <input name="FinalDiagnosis" value="@Model.PlanDischarge.FinalDiagnosis" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small mb-1">Treatment Summary &amp; Instructions</label>
+                            <textarea name="TreatmentGiven" rows="2" class="form-control form-control-sm" placeholder="Hospital course..."></textarea>
+                        </div>
+                        <div class="col-12 text-end">
+                            <button type="submit" class="btn btn-sm btn-warning">Initiate Discharge Plan</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="mb-2">Summary <code>@ds.SummaryNumber</code> &middot; Finalized: <strong>@(ds.IsFinalized ? "Yes" : "No")</strong></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <form asp-action="GrantDoctorClearance" asp-route-id="@a.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm w-100 @(ds.DoctorCleared ? "btn-success disabled" : "btn-outline-primary")">
+                                    Doctor: @(ds.DoctorCleared ? "Cleared" : "Grant Clearance")
+                                </button>
+                            </form>
+                        </div>
+                        <div class="col-6">
+                            <form asp-action="GrantNursingClearance" asp-route-id="@a.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm w-100 @(ds.NursingCleared ? "btn-success disabled" : "btn-outline-primary")">
+                                    Nursing: @(ds.NursingCleared ? "Cleared" : "Grant Clearance")
+                                </button>
+                            </form>
+                        </div>
+                        <div class="col-6">
+                            <form asp-action="GrantPharmacyClearance" asp-route-id="@a.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm w-100 @(ds.PharmacyCleared ? "btn-success disabled" : "btn-outline-primary")">
+                                    Pharmacy: @(ds.PharmacyCleared ? "Cleared" : "Grant Clearance")
+                                </button>
+                            </form>
+                        </div>
+                        <div class="col-6">
+                            <form asp-action="GrantBillingClearance" asp-route-id="@a.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm w-100 @(ds.BillingCleared ? "btn-success disabled" : "btn-outline-primary")">
+                                    Billing: @(ds.BillingCleared ? "Cleared" : "Grant Clearance")
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    @if (!ds.IsFinalized)
+                    {
+                        <form asp-action="FinalizeDischarge" asp-route-id="@a.Id" method="post" class="row g-2 border-top pt-2">
+                            @Html.AntiForgeryToken()
+                            <div class="col-12">
+                                <label class="form-label small mb-1">Final Diagnosis</label>
+                                <input name="FinalDiagnosis" value="@Model.FinalizeDischarge.FinalDiagnosis" class="form-control form-control-sm" required />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small mb-1">Condition at Discharge</label>
+                                <input name="ConditionAtDischarge" value="Stable / Improved" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small mb-1">Follow-Up Instructions</label>
+                                <input name="FollowUpInstructions" placeholder="OPD review in 7 days" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-sm btn-danger">Finalize Discharge &amp; Release Bed</button>
+                            </div>
+                        </form>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

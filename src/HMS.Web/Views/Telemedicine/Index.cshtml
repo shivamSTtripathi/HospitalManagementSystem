@@ -1,0 +1,69 @@
+@using HMS.Domain.Enums
+@model TelemedicineIndexViewModel
+@{
+    ViewData["Title"] = "Telemedicine Consultations";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Telemedicine Video Consultations</h1>
+        <p class="text-muted small mb-0">Schedule consent-gated virtual consultations powered by `ITelemedicineProviderAdapter` (`HMS-WebRTC-Bridge`).</p>
+    </div>
+</div>
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small">Schedule Virtual Consultation</div>
+    <form asp-action="ScheduleSession" method="post" class="card-body row g-2">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="HospitalId" value="@Model.HospitalId" /><input type="hidden" name="BranchId" value="@Model.BranchId" />
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Patient</label>
+            <select name="PatientId" class="form-select form-select-sm" required>
+                @foreach (var p in Model.Patients) { <option value="@p.Id">@p.FullName (@p.RegistrationNumber)</option> }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm" required>
+                @foreach (var d in Model.Doctors) { <option value="@d.Id">Dr. @d.FullName</option> }
+            </select>
+        </div>
+        <div class="col-md-3"><label class="form-label small mb-1">Scheduled Time (UTC)</label><input name="ScheduledStartUtc" type="datetime-local" value="@DateTime.UtcNow.AddHours(1).ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2 d-flex align-items-center pt-3">
+            <div class="form-check">
+                <input type="checkbox" name="PatientConsentRecorded" value="true" checked class="form-check-input" id="telConsent" />
+                <label class="form-check-label small" for="telConsent">Consent Captured</label>
+            </div>
+        </div>
+        <div class="col-md-1 d-flex align-items-end"><button type="submit" class="btn btn-sm btn-primary w-100">Schedule</button></div>
+    </form>
+</div>
+
+<div class="card hms-card">
+    <div class="card-header bg-white fw-semibold small">Telemedicine Queue (@Model.Sessions.Count)</div>
+    <table class="table table-sm mb-0">
+        <thead class="table-light"><tr><th>Session #</th><th>Patient / Doctor</th><th>Meeting Bridge</th><th>Consent</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+            @foreach (var s in Model.Sessions)
+            {
+                <tr class="small">
+                    <td><code>@s.SessionNumber</code><div class="text-muted">@s.ScheduledStartUtc.ToString("dd MMM HH:mm") UTC</div></td>
+                    <td>@s.PatientName<div class="text-muted">Dr. @s.DoctorName</div></td>
+                    <td><code>@s.MeetingJoinUrl</code></td>
+                    <td><span class="badge @(s.PatientConsentRecorded ? "bg-success" : "bg-warning text-dark")">@(s.PatientConsentRecorded ? "Verified" : "Pending")</span></td>
+                    <td><span class="badge bg-primary">@s.Status</span></td>
+                    <td>
+                        @if (s.Status == TelemedicineSessionStatus.Scheduled)
+                        {
+                            <form asp-action="StartSession" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" /><input type="hidden" name="hospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" /><button class="btn btn-sm btn-outline-success">Start Call</button></form>
+                        }
+                        else if (s.Status == TelemedicineSessionStatus.InSession)
+                        {
+                            <form asp-action="CompleteSession" method="post" class="d-flex gap-1">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" /><input type="hidden" name="hospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" /><input name="ClinicalNotes" value="Virtual follow-up advised" class="form-control form-control-sm" style="width:160px" required /><button class="btn btn-sm btn-success">Complete</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

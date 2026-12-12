@@ -1,0 +1,92 @@
+@model LabCatalogViewModel
+@{
+    ViewData["Title"] = "Lab Test Catalog & Profiles";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Laboratory Test Master &amp; Diagnostic Profiles</h1>
+        <p class="text-muted small mb-0">Configure lab assays, sample containers, pricing, normal reference limits, and critical alert thresholds.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to Lab Orders</a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-7">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Add Lab Test</div>
+            <form asp-action="CreateTest" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4">
+                    <label class="form-label small mb-1">Hospital</label>
+                    <select name="HospitalId" class="form-select form-select-sm" required>
+                        @foreach (var h in Model.Hospitals)
+                        {
+                            <option value="@h.Id" selected="@(Model.CreateTest.HospitalId == h.Id)">@h.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-3"><label class="form-label small mb-1">Code</label><input name="Code" class="form-control form-control-sm" placeholder="K_SERUM" required /></div>
+                <div class="col-5"><label class="form-label small mb-1">Test Name</label><input name="Name" class="form-control form-control-sm" placeholder="Serum Potassium" required /></div>
+                <div class="col-3"><label class="form-label small mb-1">Category</label><input name="Category" value="Biochemistry" class="form-control form-control-sm" required /></div>
+                <div class="col-3"><label class="form-label small mb-1">Sample Type</label><input name="SampleType" value="Serum" class="form-control form-control-sm" required /></div>
+                <div class="col-3"><label class="form-label small mb-1">Unit</label><input name="Unit" placeholder="mEq/L" class="form-control form-control-sm" /></div>
+                <div class="col-3"><label class="form-label small mb-1">Price</label><input name="Price" type="number" step="0.01" value="350" class="form-control form-control-sm" required /></div>
+                <div class="col-3"><label class="form-label small mb-1">Normal Low</label><input name="NormalRangeLow" type="number" step="0.001" class="form-control form-control-sm" /></div>
+                <div class="col-3"><label class="form-label small mb-1">Normal High</label><input name="NormalRangeHigh" type="number" step="0.001" class="form-control form-control-sm" /></div>
+                <div class="col-3"><label class="form-label small mb-1">Critical Low</label><input name="CriticalLow" type="number" step="0.001" class="form-control form-control-sm" /></div>
+                <div class="col-3"><label class="form-label small mb-1">Critical High</label><input name="CriticalHigh" type="number" step="0.001" class="form-control form-control-sm" /></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Lab Test</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Create Multi-Test Profile / Panel</div>
+            <form asp-action="CreateProfile" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.CreateProfile.HospitalId" />
+                <div class="col-4"><label class="form-label small mb-1">Panel Code</label><input name="ProfileCode" class="form-control form-control-sm" placeholder="BMP" required /></div>
+                <div class="col-8"><label class="form-label small mb-1">Panel Name</label><input name="Name" class="form-control form-control-sm" placeholder="Basic Metabolic Panel" required /></div>
+                <div class="col-6"><label class="form-label small mb-1">Category</label><input name="Category" value="Biochemistry" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label small mb-1">Panel Price</label><input name="Price" type="number" step="0.01" value="950" class="form-control form-control-sm" required /></div>
+                <div class="col-12">
+                    <label class="form-label small mb-1">Included Tests</label>
+                    <select name="LabTestMasterIds" multiple class="form-select form-select-sm" size="3" required>
+                        @foreach (var t in Model.Tests)
+                        {
+                            <option value="@t.Id">@t.Code - @t.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Panel</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card hms-card">
+    <div class="card-header bg-white fw-semibold small">Configured Tests (@Model.Tests.Count) &amp; Profiles (@Model.Profiles.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr><th>Code</th><th>Test Name</th><th>Category</th><th>Sample</th><th>Normal Range</th><th>Critical Bounds</th><th>Price</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.Tests)
+                {
+                    <tr class="small">
+                        <td><code>@t.Code</code></td>
+                        <td class="fw-semibold">@t.Name</td>
+                        <td>@t.Category</td>
+                        <td>@t.SampleType</td>
+                        <td>@t.NormalRangeLow - @t.NormalRangeHigh @t.Unit</td>
+                        <td class="text-danger">@t.CriticalLow / @t.CriticalHigh @t.Unit</td>
+                        <td>@t.Price.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

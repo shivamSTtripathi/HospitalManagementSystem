@@ -1,0 +1,128 @@
+@using HMS.Domain.Enums
+@model EmergencyDetailsViewModel
+@{
+    var ec = Model.Case;
+    ViewData["Title"] = $"Emergency {ec.EmergencyNumber}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Emergency Case <code>@ec.EmergencyNumber</code> <span class="badge bg-danger ms-2">@ec.TriageCategory</span></h1>
+        <p class="text-muted small mb-0">@ec.PatientName &middot; Chief Complaint: @ec.ChiefComplaint &middot; Status: @ec.Status</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to Triage Board</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card hms-card mb-3">
+            <div class="card-header bg-white fw-semibold small">Record Triage &amp; Vitals</div>
+            <form asp-action="RecordTriage" asp-route-id="@ec.Id" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-6">
+                    <label class="form-label small mb-1">Triage Acuity</label>
+                    <select name="TriageLevel" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<TriageLevel>()"></select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Consciousness (AVPU)</label>
+                    <input name="ConsciousnessLevel" value="Alert" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-4"><input name="SystolicBp" type="number" placeholder="Sys BP" class="form-control form-control-sm" /></div>
+                <div class="col-4"><input name="PulseRate" type="number" placeholder="Pulse" class="form-control form-control-sm" /></div>
+                <div class="col-4"><input name="SpO2Percent" type="number" step="0.1" placeholder="SpO2 %" class="form-control form-control-sm" /></div>
+                <div class="col-12"><textarea name="AssessmentNotes" rows="2" placeholder="Triage assessment..." class="form-control form-control-sm"></textarea></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-warning">Save Triage</button></div>
+            </form>
+        </div>
+
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold small">Triage History (@ec.TriageAssessments.Count)</div>
+            <div class="list-group list-group-flush">
+                @foreach (var t in ec.TriageAssessments)
+                {
+                    <div class="list-group-item small">
+                        <strong>@t.TriageLevel</strong> &middot; @t.ConsciousnessLevel &middot; BP: @t.SystolicBp/@t.DiastolicBp &middot; SpO2: @t.SpO2Percent%
+                        <div class="text-muted">@t.AssessedBy at @t.AssessedAtUtc.ToString("dd MMM HH:mm") &mdash; @t.AssessmentNotes</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        @if (!ec.LinkedAdmissionId.HasValue && ec.Status is not EmergencyStatus.Discharged and not EmergencyStatus.ReferredOut)
+        {
+            <div class="card hms-card mb-3 border-primary">
+                <div class="card-header bg-primary bg-opacity-10 fw-semibold small text-primary">Admit Emergency Case to IPD</div>
+                <form asp-action="AdmitToIpd" asp-route-id="@ec.Id" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Registered Patient</label>
+                        <select name="PatientId" class="form-select form-select-sm" required>
+                            @foreach (var p in Model.Patients)
+                            {
+                                <option value="@p.Id" selected="@(Model.AdmitToIpd.PatientId == p.Id)">@p.FullName (@p.RegistrationNumber)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Department</label>
+                        <select name="DepartmentId" class="form-select form-select-sm" required>
+                            @foreach (var d in Model.Departments)
+                            {
+                                <option value="@d.Id" selected="@(Model.AdmitToIpd.DepartmentId == d.Id)">@d.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Admitting Doctor</label>
+                        <select name="DoctorId" class="form-select form-select-sm" required>
+                            @foreach (var doc in Model.Doctors)
+                            {
+                                <option value="@doc.Id" selected="@(Model.AdmitToIpd.DoctorId == doc.Id)">Dr. @doc.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small mb-1">Initial Bed (Optional)</label>
+                        <select name="InitialBedId" class="form-select form-select-sm">
+                            <option value="">Allocate later</option>
+                            @foreach (var b in Model.AvailableBeds)
+                            {
+                                <option value="@b.Id">@b.WardName - @b.BedNumber</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Admitting Diagnosis</label>
+                        <input name="AdmittingDiagnosis" value="@Model.AdmitToIpd.AdmittingDiagnosis" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Convert to IPD Admission</button></div>
+                </form>
+            </div>
+
+            <div class="card hms-card">
+                <div class="card-header bg-white fw-semibold small">Discharge / Refer Case</div>
+                <form asp-action="Close" asp-route-id="@ec.Id" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-5">
+                        <select name="OutcomeStatus" class="form-select form-select-sm">
+                            <option value="@EmergencyStatus.Discharged">Discharged</option>
+                            <option value="@EmergencyStatus.ReferredOut">Referred Out</option>
+                        </select>
+                    </div>
+                    <div class="col-7">
+                        <input name="OutcomeNotes" placeholder="Disposition &amp; discharge notes..." class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-outline-danger">Close Emergency Case</button></div>
+                </form>
+            </div>
+        }
+        else if (ec.LinkedAdmissionId.HasValue)
+        {
+            <div class="alert alert-success small">
+                Converted to IPD Admission: <a asp-controller="Admissions" asp-action="Details" asp-route-id="@ec.LinkedAdmissionId" class="fw-semibold">Open IPD Chart</a>
+            </div>
+        }
+    </div>
+</div>

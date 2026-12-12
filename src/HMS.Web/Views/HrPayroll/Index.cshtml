@@ -1,0 +1,109 @@
+@using HMS.Domain.Enums
+@model HrPayrollIndexViewModel
+@{
+    ViewData["Title"] = "HR Leave & Payroll";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Human Resources, Leave Approvals &amp; Monthly Payroll</h1>
+        <p class="text-muted small mb-0">Manage staff leave workflows, configure compensation structures, and execute monthly payroll runs with automated unpaid-leave prorating.</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Submit Staff Leave Request</div>
+            <form asp-action="ApplyLeave" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.HospitalId" /><input type="hidden" name="BranchId" value="@Model.BranchId" />
+                <div class="col-7">
+                    <label class="form-label small mb-1">Staff Member</label>
+                    <select name="StaffMemberId" class="form-select form-select-sm" required>
+                        @foreach (var s in Model.Staff) { <option value="@s.Id">@s.FullName (@s.StaffCode)</option> }
+                    </select>
+                </div>
+                <div class="col-5">
+                    <label class="form-label small mb-1">Leave Type</label>
+                    <select name="LeaveType" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<LeaveType>()"></select>
+                </div>
+                <div class="col-6"><label class="form-label small mb-1">From</label><input name="StartDate" type="date" value="@DateTime.UtcNow.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label small mb-1">To</label><input name="EndDate" type="date" value="@DateTime.UtcNow.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+                <div class="col-12"><input name="Reason" class="form-control form-control-sm" placeholder="Reason for leave..." required /></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Apply Leave</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Configure Salary Structure</div>
+            <form asp-action="UpsertSalary" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" />
+                <div class="col-8">
+                    <label class="form-label small mb-1">Staff Member</label>
+                    <select name="StaffMemberId" class="form-select form-select-sm" required>
+                        @foreach (var s in Model.Staff) { <option value="@s.Id">@s.FullName</option> }
+                    </select>
+                </div>
+                <div class="col-4"><label class="form-label small mb-1">Effective</label><input name="EffectiveFrom" type="date" value="@DateTime.UtcNow.ToString("yyyy-MM-01")" class="form-control form-control-sm" required /></div>
+                <div class="col-4"><label class="form-label small mb-1">Basic</label><input name="BasicSalary" type="number" step="0.01" value="30000" class="form-control form-control-sm" required /></div>
+                <div class="col-4"><label class="form-label small mb-1">HRA</label><input name="HraAllowance" type="number" step="0.01" value="10000" class="form-control form-control-sm" /></div>
+                <div class="col-4"><label class="form-label small mb-1">Tax Ded.</label><input name="TaxDeduction" type="number" step="0.01" value="2500" class="form-control form-control-sm" /></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-outline-primary">Save Structure</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-3">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Execute Monthly Payroll</div>
+            <form asp-action="RunPayroll" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.HospitalId" /><input type="hidden" name="BranchId" value="@Model.BranchId" />
+                <div class="col-6"><label class="form-label small mb-1">Year</label><input name="Year" type="number" value="@DateTime.UtcNow.Year" class="form-control form-control-sm" required /></div>
+                <div class="col-6"><label class="form-label small mb-1">Month</label><input name="Month" type="number" min="1" max="12" value="@DateTime.UtcNow.Month" class="form-control form-control-sm" required /></div>
+                <div class="col-12 d-flex align-items-end justify-content-end mt-4"><button type="submit" class="btn btn-sm btn-success w-100">Run Payroll Batch</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card hms-card"><div class="card-header bg-white fw-semibold small">Leave Requests (@Model.Leaves.Count)</div>
+            <table class="table table-sm mb-0"><thead class="table-light"><tr><th>Staff</th><th>Type / Dates</th><th>Status</th><th>Action</th></tr></thead><tbody>
+                @foreach (var l in Model.Leaves)
+                {
+                    <tr class="small">
+                        <td class="fw-semibold">@l.StaffName</td>
+                        <td>@l.LeaveType (@l.DaysCount d) <div class="text-muted">@l.StartDate to @l.EndDate</div></td>
+                        <td><span class="badge @(l.Status == LeaveRequestStatus.Approved ? "bg-success" : l.Status == LeaveRequestStatus.Rejected ? "bg-danger" : "bg-warning text-dark")">@l.Status</span></td>
+                        <td>
+                            @if (l.Status == LeaveRequestStatus.Pending)
+                            {
+                                <div class="d-flex gap-1">
+                                    <form asp-action="DecideLeave" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@l.Id" /><input type="hidden" name="hospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" /><input type="hidden" name="Approve" value="true" /><button class="btn btn-sm btn-outline-success">Approve</button></form>
+                                    <form asp-action="DecideLeave" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@l.Id" /><input type="hidden" name="hospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" /><input type="hidden" name="Approve" value="false" /><button class="btn btn-sm btn-outline-danger">Reject</button></form>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody></table>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card hms-card"><div class="card-header bg-white fw-semibold small">Processed Payroll Runs (@Model.PayrollRuns.Count)</div>
+            <table class="table table-sm mb-0"><thead class="table-light"><tr><th>Payroll #</th><th>Period</th><th>Payslips</th><th>Net Payout</th></tr></thead><tbody>
+                @foreach (var r in Model.PayrollRuns)
+                {
+                    <tr class="small"><td><code>@r.PayrollNumber</code></td><td>@r.Year-@r.Month.ToString("D2")</td><td>@r.Payslips.Count staff</td><td class="fw-semibold text-success">@r.TotalNetPay.ToString("N2")</td></tr>
+                }
+            </tbody></table>
+        </div>
+    </div>
+</div>

@@ -80,9 +80,107 @@
 | `dbo.Consultations` | OPD clinical workspace (`Draft` / `Completed` locked) | PK `Id`, filtered unique `(HospitalId, ConsultationNumber)`, unique `OpdRegistrationId`, clinical indexes by patient & doctor |
 | `dbo.ConsultationVitals` | Captured vital signs linked 1:1 to a consultation | PK `Id`, filtered unique `ConsultationId`, decimal precision `(5,2)` / `(6,2)` |
 
-**Total Verified Tables in `HMS` LocalDB:** `43` (`42` domain/application tables + `dbo.__EFMigrationsHistory`).
+### Phase 5 Clinical EMR & Inpatient (`20261211045129_Phase5_ClinicalEmrAndInpatient`)
+
+| Table | Purpose | Key Constraints & Indexes |
+|---|---|---|
+| `dbo.PatientAllergies` | Documented patient drug/food/environmental allergies | PK `Id`, index `(HospitalId, PatientId, IsActive)`, FKs with `Restrict` |
+| `dbo.ClinicalRecords` | Versioned EMR headers (`Draft` / `Signed` / `Locked` / `Amended`) | PK `Id`, filtered unique `(HospitalId, RecordNumber)`, indexes by Patient/Doctor/Admission |
+| `dbo.ClinicalRecordVersions` | Immutable historical snapshots (`v1..vN`) preserving every signed/amended revision | PK `Id`, unique `(ClinicalRecordId, VersionNumber)`, FK `ClinicalRecordId -> ClinicalRecords` (`Restrict`) |
+| `dbo.Prescriptions` | Allergy-screened electronic prescriptions (`Draft` / `Approved` / `Cancelled`) | PK `Id`, filtered unique `(HospitalId, PrescriptionNumber)`, indexes by Patient/Doctor |
+| `dbo.PrescriptionItems` | Individual prescribed medication lines (dose, route, frequency, duration, qty) | PK `Id`, index `PrescriptionId`, FK `PrescriptionId -> Prescriptions` (`Restrict`) |
+| `dbo.Wards` | Hospital/branch inpatient wards with capacity metadata | PK `Id`, filtered unique `(HospitalId, BranchId, Code)` |
+| `dbo.Rooms` | Rooms inside wards with daily room charges (`decimal(18,2)`) | PK `Id`, filtered unique `(WardId, RoomNumber)` |
+| `dbo.Beds` | Physical beds protected by `RowVersion` & status lifecycle | PK `Id`, filtered unique `(WardId, BedNumber)`, index `(HospitalId, BranchId, Status)` |
+| `dbo.Admissions` | Inpatient (IPD) admissions lifecycle & clinical assignments | PK `Id`, filtered unique `(HospitalId, AdmissionNumber)`, unique active admission guard `(HospitalId, PatientId) WHERE [IsDeleted] = 0 AND [Status] <> 7 AND [Status] <> 8` |
+| `dbo.BedAssignments` | Bed allocation/transfer trail with concurrency lock guard | PK `Id`, filtered unique `BedId WHERE [IsDeleted] = 0 AND [IsCurrent] = 1` (prevents double allocation) |
+| `dbo.IpdProgressNotes` | Daily inpatient physician round notes | PK `Id`, index `(AdmissionId, NoteDateUtc)` |
+| `dbo.DischargeSummaries` | Multi-clearance discharge checklist (`Doctor`, `Nursing`, `Pharmacy`, `Billing`) & summary | PK `Id`, filtered unique `AdmissionId`, filtered unique `(HospitalId, SummaryNumber)` |
+| `dbo.NursingAssignments` | Nurse shift assignments per inpatient admission | PK `Id`, index `(AdmissionId, IsActive)` |
+| `dbo.NursingVitalRecords` | Inpatient nursing vitals, intake/output chart, pain & fall-risk records | PK `Id`, index `(AdmissionId, RecordedAtUtc)`, decimal `(5,2)` vitals |
+| `dbo.NursingNotes` | Nursing care, observation, and shift handover notes | PK `Id`, index `(AdmissionId, RecordedAtUtc)` |
+| `dbo.MedicationAdministrationRecords` | Inpatient MAR medication schedules & execution log | PK `Id`, index `(AdmissionId, ScheduledTimeUtc, Status)` |
+| `dbo.EmergencyCases` | Emergency department triage queue & disposition state | PK `Id`, filtered unique `(HospitalId, EmergencyNumber)`, triage board index `(HospitalId, BranchId, TriageCategory, Status)` |
+| `dbo.TriageAssessments` | Repeat/initial emergency triage vitals & AVPU assessments | PK `Id`, index `(EmergencyCaseId, AssessedAtUtc)`, decimal `(5,2)` vitals |
+
+**Total Verified Tables in `HMS` LocalDB:** `116` (`115` domain/application tables + `dbo.__EFMigrationsHistory`).
+
+### Phase 6 Diagnostics: LIS & Radiology (`20261211053423_Phase6_LabAndRadiology`)
+
+| Table | Purpose | Key Constraints & Indexes |
+|---|---|---|
+| `dbo.LabTestMasters` | Hospital lab assay catalog with pricing & normal/critical ranges | PK `Id`, filtered unique `(HospitalId, Code)`, decimal `(12,3)` limits |
+| `dbo.LabTestProfiles` | Reusable multi-test diagnostic panels/profiles | PK `Id`, filtered unique `(HospitalId, ProfileCode)` |
+| `dbo.LabTestProfileItems` | Profile-to-test mapping lines | PK `Id`, unique `(LabTestProfileId, LabTestMasterId)`, FKs `Restrict` |
+| `dbo.LabOrders` | Lab orders scoped to hospital/branch/department/patient/doctor | PK `Id`, filtered unique `(HospitalId, OrderNumber)`, priority/status index |
+| `dbo.LabOrderItems` | Individual ordered tests, specimen barcodes, results & two-tier approvals | PK `Id`, filtered unique `(HospitalId, Barcode) WHERE [IsDeleted] = 0 AND [Barcode] IS NOT NULL` |
+| `dbo.LabCriticalAlerts` | Auto-generated critical range alerts awaiting clinician acknowledgment | PK `Id`, index `(HospitalId, IsAcknowledged, TriggeredAtUtc)` |
+| `dbo.RadiologyServiceMasters` | Imaging procedure & modality master catalog | PK `Id`, filtered unique `(HospitalId, Code)` |
+| `dbo.RadiologyOrders` | Diagnostic imaging orders with accession number & DICOM/PACS refs | PK `Id`, filtered unique `(HospitalId, OrderNumber)` & `(HospitalId, AccessionNumber)` |
+| `dbo.RadiologyReports` | Structured radiology reports (`Draft` -> `Verified` -> `Approved` lock) | PK `Id`, filtered unique `RadiologyOrderId` & `(HospitalId, ReportNumber)` |
+
+### Phase 7 Pharmacy & Inventory (`20261212055544_Phase7_PharmacyAndInventory`)
+
+| Table | Purpose | Key Constraints & Indexes |
+|---|---|---|
+| `dbo.Medicines` | Medicine catalog with generic name, MRP, Rx flag & reorder threshold | PK `Id`, filtered unique `(HospitalId, Code)`, FKs `Restrict` |
+| `dbo.MedicineBatches` | Physical lots with batch #, expiry date, `AvailableQuantity` & prices | PK `Id`, filtered unique `(BranchId, MedicineId, BatchNumber)`, index `ExpiryDate`, `RowVersion` |
+| `dbo.PharmacySales` | Prescription dispense & OTC sale headers | PK `Id`, filtered unique `(HospitalId, SaleNumber)`, FKs to `Patient`, `Prescription` |
+| `dbo.PharmacySaleItems` | Batch-allocated sale line items tracking `ReturnedQuantity` | PK `Id`, FKs to `PharmacySales`, `Medicines`, `MedicineBatches` (`Restrict`) |
+| `dbo.PharmacyReturns` | Audited patient return transactions with restock flag & refund total | PK `Id`, filtered unique `(HospitalId, ReturnNumber)`, FK `PharmacySaleId` |
+| `dbo.PharmacyReturnItems` | Line-level returned quantities & refunds | PK `Id`, FK `PharmacyReturnId`, `PharmacySaleItemId` (`Restrict`) |
+| `dbo.PharmacyStockLedgers` | Immutable pharmacy batch stock movement audit ledger | PK `Id`, index `(HospitalId, BranchId, MedicineId, OccurredAtUtc)` |
+| `dbo.Suppliers` | Approved vendor registry with payment terms & tax info | PK `Id`, filtered unique `(HospitalId, Code)` |
+| `dbo.InventoryItems` | Consumable/medical item definitions & reorder thresholds | PK `Id`, filtered unique `(HospitalId, Code)` |
+| `dbo.InventoryStockBalances` | Branch-level live `QuantityOnHand` guarded by `RowVersion` | PK `Id`, filtered unique `(HospitalId, BranchId, InventoryItemId)` |
+| `dbo.StockRequisitions` | Department requisitions with approval lifecycle | PK `Id`, filtered unique `(HospitalId, RequisitionNumber)` |
+| `dbo.StockRequisitionItems` | Requisition line quantities (`Requested`, `Approved`, `Issued`) | PK `Id`, FKs to `StockRequisitions`, `InventoryItems` |
+| `dbo.PurchaseOrders` | Supplier procurement orders (`Draft` -> `Approved` -> `PartiallyReceived`/`Received`) | PK `Id`, filtered unique `(HospitalId, OrderNumber)`, FK `SupplierId` |
+| `dbo.PurchaseOrderItems` | PO lines tracking `OrderedQuantity`, `ReceivedQuantity` & cost | PK `Id`, FKs to `PurchaseOrders`, `InventoryItems` |
+| `dbo.GoodsReceiptNotes` | GRN headers against approved POs | PK `Id`, filtered unique `(HospitalId, GrnNumber)`, FK `PurchaseOrderId` |
+| `dbo.GoodsReceiptItems` | Received item lot/expiry/quantity lines posted by GRN | PK `Id`, FKs to `GoodsReceiptNotes`, `PurchaseOrderItems`, `InventoryItems` |
+| `dbo.StockMovementLedgers` | Immutable general inventory stock receipt, issue & adjustment ledger | PK `Id`, index `(HospitalId, BranchId, InventoryItemId, OccurredAtUtc)` |
+
+### Phase 8 Billing, Insurance & Accounts (`20261212063731_Phase8_BillingInsuranceAndAccounts`)
+
+| Table | Purpose | Key Constraints & Indexes |
+|---|---|---|
+| `dbo.TaxConfigurations` | Hospital/category tax rules (`GST` / `VAT` / `Service Tax`) | PK `Id`, filtered unique `(HospitalId, Code)`, `decimal(6,3)` |
+| `dbo.BillingPackages` | Bundled multi-service tariff packages | PK `Id`, filtered unique `(HospitalId, Code)`, FK `TaxConfigurationId` |
+| `dbo.BillingPackageItems` | Component allocations inside a package | PK `Id`, FK `BillingPackageId` (`Restrict`) |
+| `dbo.Invoices` | OPD/IPD/Lab/Radiology/Pharmacy/Package billing headers & balances | PK `Id`, filtered unique `(HospitalId, InvoiceNumber)`, `RowVersion`, FKs `Restrict` |
+| `dbo.InvoiceItems` | Charge lines with tax & approved discount breakdown | PK `Id`, FK `InvoiceId` (`Restrict`) |
+| `dbo.PatientDeposits` | Patient advance security deposit wallets | PK `Id`, filtered unique `(HospitalId, DepositNumber)`, `RowVersion` |
+| `dbo.PaymentTransactions` | Multi-tender receipts, deposit applications & refund vouchers | PK `Id`, filtered unique `(HospitalId, ReceiptNumber)`, `RowVersion` |
+| `dbo.InsuranceProviders` | Empaneled insurers, TPAs & corporate payers | PK `Id`, filtered unique `(HospitalId, Code)` |
+| `dbo.PatientInsurancePolicies` | Patient health policy limits, copay %, validity & verification status | PK `Id`, filtered unique `(HospitalId, PatientId, PolicyNumber)` |
+| `dbo.InsuranceClaims` | Pre-auth & claim adjudication lifecycle (`Submitted` -> `Settled`) | PK `Id`, filtered unique `(HospitalId, ClaimNumber)`, `RowVersion` |
+| `dbo.Accounts` | Hospital Chart of Accounts (`Asset`, `Liability`, `Equity`, `Revenue`, `Expense`) | PK `Id`, filtered unique `(HospitalId, Code)` |
+| `dbo.JournalEntries` | Immutable balanced double-entry accounting journal headers | PK `Id`, filtered unique `(HospitalId, JournalNumber)` |
+| `dbo.JournalEntryLines` | Individual debit/credit postings (`AccountId`, `DebitAmount`, `CreditAmount`) | PK `Id`, FKs `JournalEntryId`, `AccountId` (`Restrict`) |
+
+### Phase 9 Operational Modules, Telemedicine & Patient Portal (`20261212065818_Phase9_OperationalModules`)
+
+| Table | Purpose | Key Constraints & Indexes |
+|---|---|---|
+| `dbo.OperatingTheatres` | OT suites with specialty & availability status | PK `Id`, filtered unique `(BranchId, Code)`, `RowVersion` |
+| `dbo.SurgerySchedules` | Scheduled surgeries with pre-op checklist/consent flags & operative findings | PK `Id`, filtered unique `(HospitalId, SurgeryNumber)`, overlap index `(OperatingTheatreId, ScheduledStartUtc, ScheduledEndUtc)` |
+| `dbo.BloodDonors` | Voluntary blood donor registry & donation eligibility | PK `Id`, filtered unique `(HospitalId, DonorNumber)` |
+| `dbo.BloodBagInventories` | Blood bag inventory with component type, expiry & screening quarantine state | PK `Id`, filtered unique `(HospitalId, BagNumber)`, index `(HospitalId, BranchId, BloodGroup, Status, ExpiryDate)` |
+| `dbo.BloodTransfusionRecords` | Cross-match verified blood bag issue & transfusion log | PK `Id`, filtered unique `(HospitalId, IssueNumber)`, FKs `Restrict` |
+| `dbo.StaffLeaveRequests` | Employee leave applications & approval decisions | PK `Id`, index `(HospitalId, StaffMemberId, StartDate)` |
+| `dbo.SalaryStructures` | Active employee salary allowances & deductions | PK `Id`, filtered unique `(HospitalId, StaffMemberId)`, `(18,2)` decimals |
+| `dbo.PayrollRuns` | Monthly hospital payroll execution batches | PK `Id`, filtered unique `(HospitalId, PayrollNumber)` |
+| `dbo.Payslips` | Generated employee monthly payslips with unpaid leave prorating | PK `Id`, FKs `PayrollRunId`, `StaffMemberId` (`Restrict`) |
+| `dbo.AmbulanceVehicles` | Ambulance transport fleet registry & odometer tracking | PK `Id`, filtered unique `(HospitalId, VehicleNumber)` |
+| `dbo.AmbulanceTrips` | Dispatch & completion logs updating fleet status & mileage | PK `Id`, filtered unique `(HospitalId, TripNumber)` |
+| `dbo.FacilityEquipments` | Biomedical equipment inventory & preventive maintenance schedule | PK `Id`, filtered unique `(HospitalId, AssetCode)` |
+| `dbo.MaintenanceTickets` | Equipment repair tickets synced with equipment maintenance status | PK `Id`, filtered unique `(HospitalId, TicketNumber)` |
+| `dbo.BiomedicalWasteLogs` | Regulated biomedical waste collection manifests & weights (`decimal(10,2)`) | PK `Id`, filtered unique `(HospitalId, ManifestNumber)` |
+| `dbo.TelemedicineSessions` | Virtual consultation schedule, provider room URL & patient consent state | PK `Id`, filtered unique `(HospitalId, SessionNumber)` |
+| `dbo.PatientFeedbacks` | Authenticated patient portal satisfaction ratings & comments | PK `Id`, index `(HospitalId, PatientId, SubmittedAtUtc)` |
 
 ---
 
-## 3. Target Future Schema (Phases 5–9)
-- **Phases 5–9:** Full Longitudinal Clinical EMR (`ClinicalRecordVersions`, Amendments, Signed/Locked EMR), Prescriptions, IPD/Beds/Wards, Emergency, LIS, Radiology, Pharmacy, Inventory/Procurement, Billing/Insurance/Accounts, OT/Blood Bank/HR/Payroll/Ambulance/Facility/Telemedicine.
+## 3. Target Future Schema (Phases 10–11)
+- **Phases 10–11:** Cross-role dashboards, Excel/PDF/Print reporting, SignalR alerts, and final QA hardening & deployment docs.

@@ -3,6 +3,7 @@ using HMS.Domain.Entities.Identity;
 using HMS.Infrastructure.Persistence;
 using HMS.Infrastructure.Security;
 using HMS.Infrastructure.Services;
+using HMS.Infrastructure.Services.Diagnostics;
 using HMS.Infrastructure.Services.Identity;
 using HMS.Infrastructure.Services.Phase3;
 using HMS.Infrastructure.Services.Phase4;
@@ -70,6 +71,7 @@ public static class DependencyInjection
         services.AddScoped<ISuperAdminProvisioningService, SuperAdminProvisioningService>();
         services.AddScoped<INumberSequenceService, NumberSequenceService>();
         services.AddScoped<ITransactionExecutor, HmsTransactionExecutor>();
+        services.AddScoped<IPacsDicomAdapter, DefaultPacsDicomAdapter>();
         services.TryAddScoped<IOpdQueueNotifier, NullOpdQueueNotifier>();
 
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();

@@ -32,7 +32,31 @@ public static class MasterDataSeeder
             ("APPOINTMENT_TYPE", "Appointment Types", "OPD appointment classification",
                 ["New Consultation", "Follow-Up", "Walk-In", "Emergency", "Health Checkup", "Teleconsultation"]),
             ("CONSULTATION_TYPE", "Consultation Types", "Clinical consultation encounter type",
-                ["In-Person OPD", "Follow-Up Review", "Specialist Referral", "Pre-Surgical Evaluation"])
+                ["In-Person OPD", "Follow-Up Review", "Specialist Referral", "Pre-Surgical Evaluation"]),
+            ("WARD_CATEGORY", "Ward Categories", "Inpatient ward classifications",
+                ["General Ward", "Semi-Private Ward", "Private Suite", "ICU", "NICU", "Isolation Ward", "Emergency Bay"]),
+            ("BED_CATEGORY", "Bed Categories", "Hospital bed tier classification",
+                ["General Bed", "Semi-Private Bed", "Private Bed", "ICU Bed", "Isolation Bed", "Emergency Trolley"]),
+            ("MEDICATION_ROUTE", "Medication Routes", "Routes of administration for e-Prescriptions and MAR",
+                ["Oral", "IV", "IM", "Subcutaneous", "Topical", "Inhalation", "Sublingual", "Ophthalmic"]),
+            ("LAB_CATEGORY", "Laboratory Categories", "Laboratory department test classifications",
+                ["Hematology", "Biochemistry", "Microbiology", "Serology", "Immunology", "Clinical Pathology", "Molecular Diagnostics"]),
+            ("SAMPLE_TYPE", "Specimen Types", "Laboratory biological sample classifications",
+                ["Whole Blood", "Serum", "Plasma", "Urine", "Stool", "Sputum", "Swab", "CSF", "Tissue Biopsy"]),
+            ("RADIOLOGY_MODALITY", "Radiology Modalities", "Diagnostic imaging equipment modalities",
+                ["X-Ray", "CT", "MRI", "Ultrasound", "ECG", "Echocardiography", "Mammography", "Fluoroscopy"]),
+            ("MEDICINE_CATEGORY", "Medicine Categories", "Therapeutic medicine classifications for Pharmacy",
+                ["Antibiotic", "Analgesic", "Antipyretic", "Antihypertensive", "Antidiabetic", "Cardiovascular", "Gastrointestinal", "Respiratory", "IV Fluids", "Emergency Care"]),
+            ("INVENTORY_CATEGORY", "Inventory Categories", "Hospital stores and consumable classifications",
+                ["Surgical Consumables", "Medical Disposables", "Diagnostic Reagents", "Personal Protective Equipment", "Linen & Housekeeping", "Biomedical Spare Parts", "General Stationery"]),
+            ("PAYMENT_METHOD", "Payment Tender Methods", "Accepted hospital billing and deposit tender channels",
+                ["Cash", "Card", "UPI", "Bank Transfer", "Cheque", "Insurance", "Advance Deposit"]),
+            ("INSURANCE_PROVIDER_TYPE", "Insurance & Payer Types", "Payer and TPA classifications for hospital claims",
+                ["Insurance Carrier", "Third-Party Administrator (TPA)", "Corporate Sponsor", "Government Health Scheme"]),
+            ("BLOOD_COMPONENT", "Blood Bank Components", "Processed blood component fractions",
+                ["Whole Blood", "Packed Red Blood Cells (PRBC)", "Fresh Frozen Plasma (FFP)", "Platelet Concentrate", "Cryoprecipitate"]),
+            ("AMBULANCE_TYPE", "Ambulance Vehicle Classifications", "Emergency transport fleet classifications",
+                ["Basic Life Support (BLS)", "Advanced Life Support (ALS)", "Neonatal Transport", "Patient Transfer Van"])
         };
 
         var existingCategories = await dbContext.MasterDataCategories

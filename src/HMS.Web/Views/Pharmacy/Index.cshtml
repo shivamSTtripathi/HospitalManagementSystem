@@ -1,0 +1,208 @@
+@using HMS.Domain.Enums
+@model PharmacyIndexViewModel
+@{
+    ViewData["Title"] = "Pharmacy Dispensing & Sales";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Pharmacy Operations &amp; FEFO Dispensing</h1>
+        <p class="text-muted small mb-0">Dispense approved prescriptions using FEFO/FIFO non-expired batches, process OTC sales, track patient returns, and monitor stock alerts.</p>
+    </div>
+    <a asp-action="Catalog" asp-route-hospitalId="@Model.CreateOtcSale.HospitalId" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-boxes me-1"></i>Medicine Catalog &amp; Batches
+    </a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Active Medicines</div><div class="h5 fw-bold mb-0">@Model.Medicines.Count</div></div></div></div>
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Pending Rx Queue</div><div class="h5 fw-bold mb-0 text-primary">@Model.ApprovedPrescriptions.Count</div></div></div></div>
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Low Stock Alerts</div><div class="h5 fw-bold mb-0 text-warning">@Model.Alerts.LowStockMedicines.Count</div></div></div></div>
+    <div class="col-6 col-md"><div class="card hms-card border-warning"><div class="card-body py-2"><div class="text-muted small">Expiring (&le;30d)</div><div class="h5 fw-bold mb-0 text-warning">@Model.Alerts.ExpiringSoonBatches.Count</div></div></div></div>
+    <div class="col-12 col-md"><div class="card hms-card border-danger"><div class="card-body py-2"><div class="text-danger small">Expired Batches w/ Stock</div><div class="h5 fw-bold mb-0 text-danger">@Model.Alerts.ExpiredBatchesWithStock.Count</div></div></div></div>
+</div>
+
+@if (Model.Alerts.LowStockMedicines.Count > 0 || Model.Alerts.ExpiringSoonBatches.Count > 0 || Model.Alerts.ExpiredBatchesWithStock.Count > 0)
+{
+    <div class="alert alert-warning py-2 small mb-3">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        <strong>Stock &amp; Expiry Alerts:</strong>
+        @Model.Alerts.LowStockMedicines.Count medicine(s) below reorder level &middot;
+        @Model.Alerts.ExpiringSoonBatches.Count batch(es) expiring within 30 days &middot;
+        @Model.Alerts.ExpiredBatchesWithStock.Count expired batch(es) blocked from dispensing.
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Approved Prescriptions Ready to Dispense</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Rx #</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.ApprovedPrescriptions.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">No approved prescriptions awaiting dispensing.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var rx in Model.ApprovedPrescriptions)
+                            {
+                                <tr class="small">
+                                    <td><code>@rx.PrescriptionNumber</code></td>
+                                    <td class="fw-semibold">@rx.PatientName<div class="text-muted fw-normal">@rx.PatientRegistrationNumber</div></td>
+                                    <td>Dr. @rx.DoctorName</td>
+                                    <td><span class="badge bg-info text-dark">@rx.Status</span></td>
+                                    <td class="text-end">
+                                        <a asp-action="Dispense" asp-route-prescriptionId="@rx.Id" class="btn btn-sm btn-primary">Dispense</a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Over-the-Counter (OTC) Pharmacy Sale</div>
+            <form asp-action="CreateOtcSale" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Hospital</label>
+                    <select name="HospitalId" class="form-select form-select-sm" required>
+                        @foreach (var h in Model.Hospitals)
+                        {
+                            <option value="@h.Id" selected="@(Model.CreateOtcSale.HospitalId == h.Id)">@h.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Branch</label>
+                    <select name="BranchId" class="form-select form-select-sm" required>
+                        @foreach (var b in Model.Branches)
+                        {
+                            <option value="@b.Id" selected="@(Model.CreateOtcSale.BranchId == b.Id)">@b.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Allocation</label>
+                    <select name="Strategy" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<StockAllocationStrategy>()"></select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small mb-1">Patient (Optional)</label>
+                    <select name="PatientId" class="form-select form-select-sm">
+                        <option value="">Walk-in Customer</option>
+                        @foreach (var p in Model.Patients)
+                        {
+                            <option value="@p.Id">@p.FullName (@p.RegistrationNumber)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small mb-1">Customer Name (if Walk-in)</label>
+                    <input name="CustomerName" class="form-control form-control-sm" placeholder="Walk-in customer name" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small mb-1">OTC Medicine (Rx-only blocked)</label>
+                    <select name="Items[0].MedicineId" class="form-select form-select-sm" required>
+                        <option value="">Select Medicine...</option>
+                        @foreach (var m in Model.Medicines.Where(x => !x.RequiresPrescription))
+                        {
+                            <option value="@m.Id">@m.Code - @m.Name (Stock: @m.NonExpiredAvailableStock)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Qty</label>
+                    <input name="Items[0].Quantity" type="number" min="1" value="1" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Discount</label>
+                    <input name="DiscountAmount" type="number" step="0.01" min="0" value="0" class="form-control form-control-sm" />
+                </div>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-sm btn-success">Complete OTC Sale</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card hms-card">
+    <div class="card-header bg-white fw-semibold small">Recent Dispense &amp; Sale Transactions (with Return Support)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Sale #</th>
+                    <th>Type</th>
+                    <th>Patient / Customer</th>
+                    <th>Strategy</th>
+                    <th>Batches &amp; Items</th>
+                    <th>Net Amount</th>
+                    <th>Status</th>
+                    <th>Process Return</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Sales.Items.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">No pharmacy sales recorded yet.</td></tr>
+                }
+                else
+                {
+                    @foreach (var s in Model.Sales.Items)
+                    {
+                        var firstReturnable = s.Items.FirstOrDefault(i => i.Quantity - i.ReturnedQuantity > 0);
+                        <tr class="small">
+                            <td><code>@s.SaleNumber</code><div class="text-muted">@s.DispensedAtUtc.ToString("dd MMM HH:mm") UTC</div></td>
+                            <td>@s.SaleType</td>
+                            <td>@(s.PatientName ?? s.CustomerName ?? "Walk-in")</td>
+                            <td><span class="badge bg-light text-dark border">@s.AllocationStrategy</span></td>
+                            <td>
+                                @foreach (var item in s.Items)
+                                {
+                                    <div>@item.MedicineName (<code>@item.BatchNumber</code> &times; @item.Quantity, ret: @item.ReturnedQuantity)</div>
+                                }
+                            </td>
+                            <td class="fw-semibold">@s.NetAmount.ToString("N2")</td>
+                            <td><span class="badge bg-success">@s.Status</span></td>
+                            <td>
+                                @if (firstReturnable != null)
+                                {
+                                    <form asp-action="ProcessReturn" method="post" class="d-flex gap-1 align-items-center">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="pharmacySaleId" value="@s.Id" />
+                                        <input type="hidden" name="hospitalId" value="@s.HospitalId" />
+                                        <input type="hidden" name="Items[0].PharmacySaleItemId" value="@firstReturnable.Id" />
+                                        <input type="number" name="Items[0].QuantityToReturn" min="1" max="@(firstReturnable.Quantity - firstReturnable.ReturnedQuantity)" value="1" class="form-control form-control-sm" style="width: 65px;" />
+                                        <input name="Reason" value="Patient return" class="form-control form-control-sm" style="width: 120px;" required />
+                                        <input type="hidden" name="RestockToBatch" value="true" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Return</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Fully returned</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

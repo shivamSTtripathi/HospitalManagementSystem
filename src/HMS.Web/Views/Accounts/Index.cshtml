@@ -1,0 +1,131 @@
+@using HMS.Domain.Enums
+@model AccountsIndexViewModel
+@{
+    ViewData["Title"] = "General Ledger, Journals & Financial Statements";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Chart of Accounts, Double-Entry Ledger &amp; Financial Reports</h1>
+        <p class="text-muted small mb-0">Live database Trial Balance, P&amp;L, Balance Sheet, and immutable balanced double-entry journal postings.</p>
+    </div>
+    @if (Model.HospitalId.HasValue && Model.HospitalId.Value != Guid.Empty)
+    {
+        <form asp-action="InitializeChart" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="hospitalId" value="@Model.HospitalId" />
+            <button type="submit" class="btn btn-sm btn-outline-primary">Ensure Default Chart</button>
+        </form>
+    }
+</div>
+
+@if (Model.Statements != null)
+{
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Operating Revenue</div><div class="h5 fw-bold mb-0 text-success">@Model.Statements.TotalRevenue.ToString("N2")</div></div></div></div>
+        <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Expense / Refunds</div><div class="h5 fw-bold mb-0 text-danger">@Model.Statements.TotalExpense.ToString("N2")</div></div></div></div>
+        <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Net Income</div><div class="h5 fw-bold mb-0">@Model.Statements.NetIncome.ToString("N2")</div></div></div></div>
+        <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Total Assets</div><div class="h5 fw-bold mb-0">@Model.Statements.TotalAssets.ToString("N2")</div></div></div></div>
+        <div class="col-12 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Open Receivables</div><div class="h5 fw-bold mb-0 text-warning">@Model.Statements.TotalOutstandingReceivables.ToString("N2")</div></div></div></div>
+    </div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Add Custom GL Account</div>
+            <form asp-action="CreateAccount" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.CreateAccount.HospitalId" />
+                <div class="col-4"><label class="form-label small mb-1">Code</label><input name="Code" class="form-control form-control-sm" placeholder="5100" required /></div>
+                <div class="col-8"><label class="form-label small mb-1">Account Name</label><input name="Name" class="form-control form-control-sm" placeholder="Medical Supplies Expense" required /></div>
+                <div class="col-8">
+                    <label class="form-label small mb-1">Type</label>
+                    <select name="AccountType" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<AccountType>()"></select>
+                </div>
+                <div class="col-4 d-flex align-items-end justify-content-end"><button type="submit" class="btn btn-sm btn-primary w-100">Create</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Post Balanced Double-Entry Journal (DR == CR)</div>
+            <form asp-action="PostJournal" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.PostJournal.HospitalId" />
+                <div class="col-md-8"><label class="form-label small mb-1">Narration / Description</label><input name="Description" class="form-control form-control-sm" placeholder="Bank transfer between cash and clearing account" required /></div>
+                <div class="col-md-4"><label class="form-label small mb-1">Ref #</label><input name="ReferenceNumber" class="form-control form-control-sm" placeholder="JV-001" /></div>
+                <div class="col-md-6">
+                    <label class="form-label small mb-1">Debit Account</label>
+                    <select name="Lines[0].AccountId" class="form-select form-select-sm" required>
+                        @foreach (var a in Model.Accounts) { <option value="@a.Id">@a.Code - @a.Name (@a.AccountType)</option> }
+                    </select>
+                </div>
+                <div class="col-md-6"><label class="form-label small mb-1">Debit Amount</label><input name="Lines[0].DebitAmount" type="number" step="0.01" min="0.01" value="1000" class="form-control form-control-sm" required /></div>
+                <div class="col-md-6">
+                    <label class="form-label small mb-1">Credit Account</label>
+                    <select name="Lines[1].AccountId" class="form-select form-select-sm" required>
+                        @foreach (var a in Model.Accounts) { <option value="@a.Id">@a.Code - @a.Name (@a.AccountType)</option> }
+                    </select>
+                </div>
+                <div class="col-md-6"><label class="form-label small mb-1">Credit Amount</label><input name="Lines[1].CreditAmount" type="number" step="0.01" min="0.01" value="1000" class="form-control form-control-sm" required /></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-success">Post Immutable Journal</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">
+                Live Trial Balance @(Model.TrialBalance != null ? (Model.TrialBalance.IsBalanced ? "(Balanced)" : "(OUT OF BALANCE)") : "")
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>Code</th><th>Account</th><th>Type</th><th class="text-end">Debit</th><th class="text-end">Credit</th></tr></thead>
+                    <tbody>
+                        @if (Model.TrialBalance != null)
+                        {
+                            foreach (var r in Model.TrialBalance.Rows)
+                            {
+                                <tr class="small">
+                                    <td><code>@r.AccountCode</code></td><td>@r.AccountName</td><td>@r.AccountType</td>
+                                    <td class="text-end">@r.TotalDebit.ToString("N2")</td><td class="text-end">@r.TotalCredit.ToString("N2")</td>
+                                </tr>
+                            }
+                            <tr class="table-light fw-bold small">
+                                <td colspan="3">Grand Totals</td>
+                                <td class="text-end">@Model.TrialBalance.GrandTotalDebit.ToString("N2")</td>
+                                <td class="text-end">@Model.TrialBalance.GrandTotalCredit.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Posted General Ledger Journals (@Model.Journals.TotalCount)</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr><th>Journal #</th><th>Ref</th><th>Description</th><th class="text-end">DR / CR</th></tr></thead>
+                    <tbody>
+                        @foreach (var j in Model.Journals.Items)
+                        {
+                            <tr class="small">
+                                <td><code>@j.JournalNumber</code><div class="text-muted">@j.EntryDateUtc.ToString("dd MMM HH:mm")</div></td>
+                                <td>@j.ReferenceType<div class="text-muted">@j.ReferenceNumber</div></td>
+                                <td>@j.Description</td>
+                                <td class="text-end fw-semibold">@j.TotalDebit.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

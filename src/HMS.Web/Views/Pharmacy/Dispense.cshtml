@@ -1,0 +1,77 @@
+@using HMS.Domain.Enums
+@model PharmacyDispenseViewModel
+@{
+    ViewData["Title"] = $"Dispense {Model.Prescription.PrescriptionNumber}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Dispense Prescription <code>@Model.Prescription.PrescriptionNumber</code></h1>
+        <p class="text-muted small mb-0">Patient: <strong>@Model.Prescription.PatientName</strong> (@Model.Prescription.PatientRegistrationNumber) &middot; Prescriber: Dr. @Model.Prescription.DoctorName</p>
+    </div>
+    <a asp-action="Index" asp-route-hospitalId="@Model.Prescription.HospitalId" class="btn btn-sm btn-outline-secondary">Back to Pharmacy</a>
+</div>
+
+<div class="card hms-card">
+    <div class="card-header bg-white fw-semibold small">Map Prescription Items to Catalog &amp; Execute FEFO/FIFO Allocation</div>
+    <form asp-action="Dispense" asp-route-prescriptionId="@Model.Prescription.Id" method="post" class="card-body">
+        @Html.AntiForgeryToken()
+        <div class="row g-2 mb-3">
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Allocation Strategy</label>
+                <select name="Strategy" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<StockAllocationStrategy>()"></select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Discount Amount</label>
+                <input name="DiscountAmount" type="number" step="0.01" min="0" value="0" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small mb-1">Pharmacist Counseling / Dispensing Notes</label>
+                <input name="Notes" class="form-control form-control-sm" placeholder="Dispensed with dosage instructions" />
+            </div>
+        </div>
+
+        <table class="table table-sm align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Prescribed Medicine</th>
+                    <th>Dosage / Freq</th>
+                    <th>Remaining</th>
+                    <th>Catalog Medicine Match</th>
+                    <th style="width: 120px;">Qty to Dispense</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Prescription.Items.Count; i++)
+                {
+                    var item = Model.Prescription.Items[i];
+                    var remaining = Math.Max(0, item.Quantity - item.DispensedQuantity);
+                    <tr class="small">
+                        <td class="fw-semibold">@item.MedicineName <div class="text-muted fw-normal">@item.Strength @item.DosageForm</div></td>
+                        <td>@item.Dosage &middot; @item.Frequency (@item.DurationDays d)</td>
+                        <td><strong>@remaining</strong> / @item.Quantity</td>
+                        <td>
+                            <input type="hidden" name="Items[@i].PrescriptionItemId" value="@item.Id" />
+                            <select name="Items[@i].MedicineId" class="form-select form-select-sm">
+                                <option value="">Skip / Not Dispensed</option>
+                                @foreach (var m in Model.Medicines)
+                                {
+                                    var matched = m.Name.Contains(item.MedicineName, StringComparison.OrdinalIgnoreCase)
+                                        || (!string.IsNullOrEmpty(item.GenericName) && m.GenericName.Contains(item.GenericName, StringComparison.OrdinalIgnoreCase));
+                                    <option value="@m.Id" selected="@matched">@m.Code - @m.Name (Stock: @m.NonExpiredAvailableStock)</option>
+                                }
+                            </select>
+                        </td>
+                        <td>
+                            <input type="number" name="Items[@i].Quantity" min="0" max="@remaining" value="@remaining" class="form-control form-control-sm" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="text-end">
+            <button type="submit" class="btn btn-sm btn-primary">Confirm FEFO/FIFO Dispense</button>
+        </div>
+    </form>
+</div>

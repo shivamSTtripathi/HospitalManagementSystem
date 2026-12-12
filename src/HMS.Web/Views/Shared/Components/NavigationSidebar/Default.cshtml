@@ -140,6 +140,163 @@
                 </a>
             }
 
+            @if (Model.Has("ClinicalRecords.Record.View") || Model.Has("Prescriptions.Prescription.View") || Model.Has("Wards.Ward.View") || Model.Has("IPD.Admission.View") || Model.Has("Emergency.Case.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Clinical &amp; Inpatient</div>
+            }
+            @if (Model.Has("ClinicalRecords.Record.View"))
+            {
+                <a class="nav-link @(currentController == "ClinicalEmr" ? "active" : "")" asp-area="" asp-controller="ClinicalEmr" asp-action="Index">
+                    <i class="bi bi-file-earmark-medical me-2"></i>Clinical EMR
+                </a>
+            }
+            @if (Model.Has("Prescriptions.Prescription.View"))
+            {
+                <a class="nav-link @(currentController == "Prescriptions" ? "active" : "")" asp-area="" asp-controller="Prescriptions" asp-action="Index">
+                    <i class="bi bi-capsule me-2"></i>Prescriptions
+                </a>
+            }
+            @if (Model.Has("Wards.Ward.View"))
+            {
+                <a class="nav-link @(currentController == "Wards" ? "active" : "")" asp-area="" asp-controller="Wards" asp-action="Index">
+                    <i class="bi bi-door-open me-2"></i>Wards &amp; Beds
+                </a>
+            }
+            @if (Model.Has("IPD.Admission.View"))
+            {
+                <a class="nav-link @(currentController == "Admissions" || currentController == "Nursing" ? "active" : "")" asp-area="" asp-controller="Admissions" asp-action="Index">
+                    <i class="bi bi-hospital-fill me-2"></i>IPD Admissions
+                </a>
+            }
+            @if (Model.Has("Emergency.Case.View"))
+            {
+                <a class="nav-link @(currentController == "Emergency" ? "active" : "")" asp-area="" asp-controller="Emergency" asp-action="Index">
+                    <i class="bi bi-ambulance me-2"></i>Emergency Triage
+                </a>
+            }
+
+            @if (Model.Has("Laboratory.Order.View") || Model.Has("Laboratory.TestMaster.View") || Model.Has("Radiology.Order.View") || Model.Has("Radiology.Service.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Diagnostics</div>
+            }
+            @if (Model.Has("Laboratory.Order.View"))
+            {
+                <a class="nav-link @(currentController == "Lab" && currentAction != "Catalog" ? "active" : "")" asp-area="" asp-controller="Lab" asp-action="Index">
+                    <i class="bi bi-eyedropper me-2"></i>Laboratory (LIS)
+                </a>
+            }
+            @if (Model.Has("Laboratory.TestMaster.View"))
+            {
+                <a class="nav-link @(currentController == "Lab" && currentAction == "Catalog" ? "active" : "")" asp-area="" asp-controller="Lab" asp-action="Catalog">
+                    <i class="bi bi-list-check me-2"></i>Lab Catalog
+                </a>
+            }
+            @if (Model.Has("Radiology.Order.View"))
+            {
+                <a class="nav-link @(currentController == "Radiology" && currentAction != "Services" ? "active" : "")" asp-area="" asp-controller="Radiology" asp-action="Index">
+                    <i class="bi bi-radioactive me-2"></i>Radiology (RIS)
+                </a>
+            }
+            @if (Model.Has("Radiology.Service.View"))
+            {
+                <a class="nav-link @(currentController == "Radiology" && currentAction == "Services" ? "active" : "")" asp-area="" asp-controller="Radiology" asp-action="Services">
+                    <i class="bi bi-camera me-2"></i>Imaging Catalog
+                </a>
+            }
+
+            @if (Model.Has("Pharmacy.Medicine.View") || Model.Has("Inventory.Item.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Pharmacy &amp; Inventory</div>
+            }
+            @if (Model.Has("Pharmacy.Medicine.View"))
+            {
+                <a class="nav-link @(currentController == "Pharmacy" && currentAction != "Catalog" ? "active" : "")" asp-area="" asp-controller="Pharmacy" asp-action="Index">
+                    <i class="bi bi-capsule me-2"></i>Pharmacy Dispensing
+                </a>
+                <a class="nav-link @(currentController == "Pharmacy" && currentAction == "Catalog" ? "active" : "")" asp-area="" asp-controller="Pharmacy" asp-action="Catalog">
+                    <i class="bi bi-boxes me-2"></i>Medicine Catalog &amp; Batches
+                </a>
+            }
+            @if (Model.Has("Inventory.Item.View"))
+            {
+                <a class="nav-link @(currentController == "Inventory" && currentAction == "Index" ? "active" : "")" asp-area="" asp-controller="Inventory" asp-action="Index">
+                    <i class="bi bi-archive me-2"></i>Inventory &amp; Stores
+                </a>
+                <a class="nav-link @(currentController == "Inventory" && currentAction == "Procurement" ? "active" : "")" asp-area="" asp-controller="Inventory" asp-action="Procurement">
+                    <i class="bi bi-cart-check me-2"></i>Procurement &amp; PO
+                </a>
+                <a class="nav-link @(currentController == "Inventory" && currentAction == "Requisitions" ? "active" : "")" asp-area="" asp-controller="Inventory" asp-action="Requisitions">
+                    <i class="bi bi-clipboard2-check me-2"></i>Requisitions
+                </a>
+            }
+
+            @if (Model.Has("Billing.Invoice.View") || Model.Has("Insurance.Claim.View") || Model.Has("Accounts.Account.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Billing, Insurance &amp; Accounts</div>
+            }
+            @if (Model.Has("Billing.Invoice.View"))
+            {
+                <a class="nav-link @(currentController == "Billing" && currentAction != "Configuration" ? "active" : "")" asp-area="" asp-controller="Billing" asp-action="Index">
+                    <i class="bi bi-receipt me-2"></i>Billing &amp; Invoices
+                </a>
+                <a class="nav-link @(currentController == "Billing" && currentAction == "Configuration" ? "active" : "")" asp-area="" asp-controller="Billing" asp-action="Configuration">
+                    <i class="bi bi-percent me-2"></i>Taxes &amp; Packages
+                </a>
+            }
+            @if (Model.Has("Insurance.Claim.View"))
+            {
+                <a class="nav-link @(currentController == "Insurance" ? "active" : "")" asp-area="" asp-controller="Insurance" asp-action="Index">
+                    <i class="bi bi-shield-check me-2"></i>Insurance &amp; TPA Claims
+                </a>
+            }
+            @if (Model.Has("Accounts.Account.View"))
+            {
+                <a class="nav-link @(currentController == "Accounts" ? "active" : "")" asp-area="" asp-controller="Accounts" asp-action="Index">
+                    <i class="bi bi-bank me-2"></i>General Ledger &amp; Finance
+                </a>
+            }
+
+            @if (Model.Has("OT.Schedule.View") || Model.Has("BloodBank.Inventory.View") || Model.Has("HR.Employee.View") || Model.Has("Ambulance.Vehicle.View") || Model.Has("Telemedicine.Session.View"))
+            {
+                <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Specialized Ops &amp; HR</div>
+            }
+            @if (Model.Has("OT.Schedule.View"))
+            {
+                <a class="nav-link @(currentController == "OperationTheatre" ? "active" : "")" asp-area="" asp-controller="OperationTheatre" asp-action="Index">
+                    <i class="bi bi-scissors me-2"></i>Operation Theatre (OT)
+                </a>
+            }
+            @if (Model.Has("BloodBank.Inventory.View"))
+            {
+                <a class="nav-link @(currentController == "BloodBank" ? "active" : "")" asp-area="" asp-controller="BloodBank" asp-action="Index">
+                    <i class="bi bi-droplet-fill me-2"></i>Blood Bank
+                </a>
+            }
+            @if (Model.Has("HR.Employee.View"))
+            {
+                <a class="nav-link @(currentController == "HrPayroll" ? "active" : "")" asp-area="" asp-controller="HrPayroll" asp-action="Index">
+                    <i class="bi bi-person-badge me-2"></i>HR, Leaves &amp; Payroll
+                </a>
+            }
+            @if (Model.Has("Ambulance.Vehicle.View") || Model.Has("Facility.Maintenance.View"))
+            {
+                <a class="nav-link @(currentController == "FacilityOperations" ? "active" : "")" asp-area="" asp-controller="FacilityOperations" asp-action="Index">
+                    <i class="bi bi-truck me-2"></i>Ambulance &amp; Facility
+                </a>
+            }
+            @if (Model.Has("Telemedicine.Session.View"))
+            {
+                <a class="nav-link @(currentController == "Telemedicine" ? "active" : "")" asp-area="" asp-controller="Telemedicine" asp-action="Index">
+                    <i class="bi bi-camera-video me-2"></i>Telemedicine
+                </a>
+            }
+            @if (Model.Has("Telemedicine.Portal.Access"))
+            {
+                <a class="nav-link @(currentController == "Portal" ? "active" : "")" asp-area="Patient" asp-controller="Portal" asp-action="Index">
+                    <i class="bi bi-person-heart me-2"></i>My Health Portal
+                </a>
+            }
+
             @if (Model.Has("Users.User.View") || Model.Has("Roles.Role.View") || Model.Has("Permissions.Permission.View"))
             {
                 <div class="text-white-50 small text-uppercase px-2 pt-3 pb-1">Administration</div>

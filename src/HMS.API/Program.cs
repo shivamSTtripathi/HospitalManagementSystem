@@ -3,6 +3,7 @@ using System.Text.Json;
 using HMS.API.Extensions;
 using HMS.API.Middleware;
 using HMS.Application;
+using HMS.Application.Common.Exceptions;
 using HMS.Application.Interfaces;
 using HMS.Infrastructure;
 using HMS.Infrastructure.Persistence;
@@ -36,6 +37,29 @@ var app = builder.Build();
 if (args.Contains("--provision-super-admin", StringComparer.OrdinalIgnoreCase))
 {
     await RunInitialSuperAdminProvisioningAsync(app.Services);
+    return;
+}
+
+// Development-only idempotent operational sample data CLI mode:
+// dotnet run --project src\HMS.API -- --seed-dev-data
+if (args.Contains("--seed-dev-data", StringComparer.OrdinalIgnoreCase))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        Console.Error.WriteLine("ERROR: --seed-dev-data is strictly restricted to the Development environment.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    using var seedScope = app.Services.CreateScope();
+    var seedLogger = seedScope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    var seedDbContext = seedScope.ServiceProvider.GetRequiredService<HmsDbContext>();
+
+    await PlatformFoundationSeeder.SeedAsync(seedDbContext, seedLogger);
+    await RbacSeeder.SeedAsync(seedDbContext, seedLogger);
+    await MasterDataSeeder.SeedAsync(seedDbContext, seedLogger);
+    await DevelopmentSampleDataSeeder.SeedAsync(seedDbContext, app.Environment, seedLogger);
+    Console.WriteLine("Development sample data seeded successfully across Phases 1-9.");
     return;
 }
 
@@ -125,33 +149,66 @@ static async Task RunInitialSuperAdminProvisioningAsync(IServiceProvider service
     var fullName = Environment.GetEnvironmentVariable("HMS_INIT_SUPERADMIN_FULLNAME");
     var password = Environment.GetEnvironmentVariable("HMS_INIT_SUPERADMIN_PASSWORD");
 
-    if (string.IsNullOrWhiteSpace(userName))
+    while (true)
     {
-        Console.Write("Initial Super Administrator Username: ");
-        userName = Console.ReadLine()?.Trim() ?? string.Empty;
-    }
+        if (string.IsNullOrWhiteSpace(userName))
+        {
+            Console.Write("Initial Super Administrator Username (letters, digits, '.', '-', '_', '@', '+' - no spaces): ");
+            userName = Console.ReadLine()?.Trim() ?? string.Empty;
+        }
 
-    if (string.IsNullOrWhiteSpace(email))
-    {
-        Console.Write("Initial Super Administrator Email: ");
-        email = Console.ReadLine()?.Trim() ?? string.Empty;
-    }
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            Console.Write("Initial Super Administrator Email: ");
+            email = Console.ReadLine()?.Trim() ?? string.Empty;
+        }
 
-    if (string.IsNullOrWhiteSpace(fullName))
-    {
-        Console.Write("Initial Super Administrator Full Name: ");
-        fullName = Console.ReadLine()?.Trim() ?? "Platform Super Administrator";
-    }
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            Console.Write("Initial Super Administrator Full Name: ");
+            fullName = Console.ReadLine()?.Trim() ?? "Platform Super Administrator";
+        }
 
-    if (string.IsNullOrWhiteSpace(password))
-    {
-        Console.Write("Initial Super Administrator Password (min 10 chars, upper/lower/digit/symbol): ");
-        password = ReadMaskedPassword();
-        Console.WriteLine();
-    }
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            Console.Write("Initial Super Administrator Password (min 10 chars, upper/lower/digit/symbol): ");
+            password = ReadMaskedPassword();
+            Console.WriteLine();
+        }
 
-    var userId = await provisioningService.ProvisionInitialSuperAdminAsync(userName, email, fullName, password);
-    Console.WriteLine($"Initial Super Administrator provisioned successfully. UserId={userId}");
+        try
+        {
+            var userId = await provisioningService.ProvisionInitialSuperAdminAsync(userName, email, fullName, password);
+            Console.WriteLine($"Initial Super Administrator provisioned successfully. UserId={userId}");
+            return;
+        }
+        catch (ValidationAppException ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine("Provisioning validation failed:");
+            foreach (var err in ex.Errors)
+            {
+                Console.WriteLine($"  - {err}");
+            }
+            Console.ResetColor();
+
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HMS_INIT_SUPERADMIN_PASSWORD")))
+                throw;
+
+            userName = null;
+            email = null;
+            fullName = null;
+            password = null;
+            Console.WriteLine("Please try again.\n");
+        }
+        catch (AppException ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"Provisioning failed: {ex.Message}");
+            Console.ResetColor();
+            throw;
+        }
+    }
 }
 
 static string ReadMaskedPassword()

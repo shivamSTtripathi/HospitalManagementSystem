@@ -1,0 +1,148 @@
+@using HMS.Domain.Enums
+@model BillingIndexViewModel
+@{
+    ViewData["Title"] = "Billing, Invoices & Deposits";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Hospital Billing, Deposits &amp; Collections</h1>
+        <p class="text-muted small mb-0">Draft multi-department invoices, collect advance deposits, enforce discount/refund approvals, and auto-post ledger journals.</p>
+    </div>
+    <a asp-action="Configuration" asp-route-hospitalId="@Model.CreateInvoice.HospitalId" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-percent me-1"></i>Taxes &amp; Packages
+    </a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-7">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Create Draft Invoice</div>
+            <form asp-action="CreateInvoice" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Hospital</label>
+                    <select name="HospitalId" class="form-select form-select-sm" required>
+                        @foreach (var h in Model.Hospitals)
+                        {
+                            <option value="@h.Id" selected="@(Model.CreateInvoice.HospitalId == h.Id)">@h.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Branch</label>
+                    <select name="BranchId" class="form-select form-select-sm" required>
+                        @foreach (var b in Model.Branches)
+                        {
+                            <option value="@b.Id" selected="@(Model.CreateInvoice.BranchId == b.Id)">@b.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Category</label>
+                    <select name="Category" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<InvoiceCategory>()"></select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small mb-1">Patient</label>
+                    <select name="PatientId" class="form-select form-select-sm" required>
+                        <option value="">Select Patient...</option>
+                        @foreach (var p in Model.Patients)
+                        {
+                            <option value="@p.Id">@p.FullName (@p.RegistrationNumber)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Tax Rule</label>
+                    <select name="TaxConfigurationId" class="form-select form-select-sm">
+                        <option value="">No Default Tax</option>
+                        @foreach (var t in Model.Taxes)
+                        {
+                            <option value="@t.Id">@t.Code (@t.RatePercentage%)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Billing Package (Opt)</label>
+                    <select name="BillingPackageId" class="form-select form-select-sm">
+                        <option value="">None (Line Items)</option>
+                        @foreach (var pkg in Model.Packages)
+                        {
+                            <option value="@pkg.Id">@pkg.Code - @pkg.Name (@pkg.PackagePrice:N2)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2"><label class="form-label small mb-1">Code</label><input name="Items[0].ServiceCode" class="form-control form-control-sm" value="SRV-01" /></div>
+                <div class="col-md-5"><label class="form-label small mb-1">Service Description</label><input name="Items[0].Description" class="form-control form-control-sm" value="Outpatient Specialist Consultation" /></div>
+                <div class="col-md-2"><label class="form-label small mb-1">Qty</label><input name="Items[0].Quantity" type="number" step="0.01" value="1" class="form-control form-control-sm" /></div>
+                <div class="col-md-3"><label class="form-label small mb-1">Unit Price</label><input name="Items[0].UnitPrice" type="number" step="0.01" value="500" class="form-control form-control-sm" /></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Create Draft Invoice</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Receive Patient Advance Deposit</div>
+            <form asp-action="ReceiveDeposit" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.ReceiveDeposit.HospitalId" />
+                <input type="hidden" name="BranchId" value="@Model.ReceiveDeposit.BranchId" />
+                <div class="col-md-6">
+                    <label class="form-label small mb-1">Patient</label>
+                    <select name="PatientId" class="form-select form-select-sm" required>
+                        <option value="">Select Patient...</option>
+                        @foreach (var p in Model.Patients)
+                        {
+                            <option value="@p.Id">@p.FullName (@p.RegistrationNumber)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small mb-1">Tender Method</label>
+                    <select name="PaymentMethod" class="form-select form-select-sm">
+                        <option value="1">Cash</option>
+                        <option value="2">Card</option>
+                        <option value="3">UPI</option>
+                        <option value="4">Bank Transfer</option>
+                    </select>
+                </div>
+                <div class="col-md-6"><label class="form-label small mb-1">Deposit Amount</label><input name="Amount" type="number" step="0.01" min="1" value="5000" class="form-control form-control-sm" required /></div>
+                <div class="col-md-6"><label class="form-label small mb-1">Reference #</label><input name="ReferenceNumber" class="form-control form-control-sm" placeholder="UPI / Auth Ref" /></div>
+                <div class="col-12"><input name="Notes" class="form-control form-control-sm" placeholder="Admission security deposit notes..." /></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-success">Record Deposit</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small">Patient Invoices (@Model.Invoices.TotalCount)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Invoice #</th><th>Category</th><th>Patient</th><th>Total</th><th>Paid / Refunded</th><th>Balance Due</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                @if (Model.Invoices.Items.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">No invoices created yet.</td></tr>
+                }
+                else
+                {
+                    @foreach (var inv in Model.Invoices.Items)
+                    {
+                        <tr class="small">
+                            <td><code>@inv.InvoiceNumber</code><div class="text-muted">@inv.InvoiceDateUtc.ToString("dd MMM HH:mm") UTC</div></td>
+                            <td>@inv.Category</td>
+                            <td class="fw-semibold">@inv.PatientName<div class="text-muted fw-normal">@inv.PatientRegistrationNumber</div></td>
+                            <td>@inv.TotalAmount.ToString("N2")</td>
+                            <td>@inv.PaidAmount.ToString("N2") @(inv.RefundedAmount > 0 ? $"(Ref: {inv.RefundedAmount:N2})" : "")</td>
+                            <td class="fw-semibold @(inv.BalanceDue > 0 ? "text-danger" : "text-success")">@inv.BalanceDue.ToString("N2")</td>
+                            <td><span class="badge @(inv.Status == InvoiceStatus.Paid ? "bg-success" : inv.Status == InvoiceStatus.Cancelled || inv.Status == InvoiceStatus.Refunded ? "bg-danger" : "bg-primary")">@inv.Status</span></td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@inv.Id" class="btn btn-sm btn-outline-primary">Manage / Pay</a></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

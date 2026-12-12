@@ -1,0 +1,87 @@
+@using HMS.Domain.Enums
+@model PrescriptionListViewModel
+@{
+    ViewData["Title"] = "Electronic Prescriptions";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Electronic Prescriptions</h1>
+        <p class="text-muted small mb-0">Allergy-screened medication orders requiring explicit clinician sign-off and acknowledgment.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-sm btn-primary"><i class="bi bi-capsule me-1"></i>New Prescription</a>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm">
+                <option value="">All Hospitals</option>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Query.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm">
+                <option value="">All Doctors</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id" selected="@(Model.Query.DoctorId == d.Id)">@d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Status</label>
+            <select name="Status" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<PrescriptionStatus>()">
+                <option value="">All</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-1">
+            <input name="Search" value="@Model.Query.Search" placeholder="Rx # / Patient / Medicine..." class="form-control form-control-sm" />
+            <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        </div>
+    </div>
+</form>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Rx #</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Items</th>
+                    <th>Allergy Alert</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Result.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No prescriptions found.</td></tr>
+                }
+                else
+                {
+                    @foreach (var rx in Model.Result.Items)
+                    {
+                        <tr>
+                            <td class="small"><code>@rx.PrescriptionNumber</code><div class="text-muted">@rx.PrescribedAtUtc.ToString("dd MMM yyyy HH:mm") UTC</div></td>
+                            <td class="small fw-semibold">@rx.PatientName<div class="text-muted fw-normal">@rx.PatientRegistrationNumber</div></td>
+                            <td class="small">Dr. @rx.DoctorName<div class="text-muted">@rx.DepartmentName</div></td>
+                            <td class="small">@rx.Items.Count item(s)</td>
+                            <td class="small">@(!string.IsNullOrWhiteSpace(rx.WarningSummary) ? rx.WarningSummary : "None")</td>
+                            <td><span class="badge @(rx.Status == PrescriptionStatus.Approved ? "bg-success" : rx.Status == PrescriptionStatus.Cancelled ? "bg-danger" : "bg-warning text-dark")">@rx.Status</span></td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@rx.Id" class="btn btn-sm btn-outline-primary">View</a></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -4,6 +4,7 @@ using HMS.Application.Common.Exceptions;
 using HMS.Application.Common.Models;
 using HMS.Application.Interfaces;
 using HMS.Domain.Exceptions;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace HMS.API.Middleware;
@@ -98,6 +99,14 @@ public sealed class GlobalExceptionMiddleware
             DbUpdateConcurrencyException => (
                 StatusCodes.Status409Conflict,
                 "The record was modified by another operation. Please reload and try again.",
+                ["Concurrency conflict detected."]),
+            DbUpdateException dbEx when dbEx.InnerException is SqlException sqlEx && (sqlEx.Number is 2601 or 2627 or 1205) => (
+                StatusCodes.Status409Conflict,
+                "A conflicting concurrent database update or duplicate constraint occurred. Please retry.",
+                ["Concurrency or uniqueness conflict detected."]),
+            SqlException sqlEx when sqlEx.Number is 2601 or 2627 or 1205 => (
+                StatusCodes.Status409Conflict,
+                "A conflicting concurrent database operation occurred. Please retry.",
                 ["Concurrency conflict detected."]),
             UnauthorizedAccessException => (
                 StatusCodes.Status403Forbidden,

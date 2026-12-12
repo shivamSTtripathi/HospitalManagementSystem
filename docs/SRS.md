@@ -1,8 +1,8 @@
 # Software Requirements Specification (SRS)
 ## Enterprise Hospital Management System (HMS)
 
-**Document Version:** 4.0  
-**Phase:** Phase 4 Completed — Foundation, Identity/RBAC, Hospital Foundation, OPD & Appointments  
+**Document Version:** 6.0  
+**Phase:** Phase 6 Completed — Diagnostics (LIS & Radiology)  
 **Target Platform:** .NET 10 (ASP.NET Core Web API & MVC, EF Core 10, SQL Server LocalDB / SQL Server)  
 **Default Locale / Currency / Timezone:** `en-IN` / `INR` / `Asia/Kolkata` (configurable per hospital)
 

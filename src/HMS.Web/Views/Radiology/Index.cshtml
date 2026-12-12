@@ -1,0 +1,115 @@
+@using HMS.Domain.Enums
+@model RadiologyIndexViewModel
+@{
+    ViewData["Title"] = "Radiology (RIS)";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Radiology Information System (RIS)</h1>
+        <p class="text-muted small mb-0">Imaging orders, accession tracking, PACS/DICOM study acquisition, and verified radiologist reporting.</p>
+    </div>
+    <a asp-action="Services" class="btn btn-sm btn-outline-primary"><i class="bi bi-radioactive me-1"></i>Modality &amp; Service Catalog</a>
+</div>
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small">Order Radiology Imaging</div>
+    <form asp-action="CreateOrder" method="post" class="card-body row g-2">
+        @Html.AntiForgeryToken()
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm" required>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.CreateOrder.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Branch</label>
+            <select name="BranchId" class="form-select form-select-sm" required>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id" selected="@(Model.CreateOrder.BranchId == b.Id)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Department</label>
+            <select name="DepartmentId" class="form-select form-select-sm" required>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.Id" selected="@(Model.CreateOrder.DepartmentId == d.Id)">@d.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Patient</label>
+            <select name="PatientId" class="form-select form-select-sm" required>
+                @foreach (var p in Model.Patients)
+                {
+                    <option value="@p.Id">@p.FullName (@p.RegistrationNumber)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm" required>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id">Dr. @d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small mb-1">Procedure</label>
+            <select name="RadiologyServiceMasterId" class="form-select form-select-sm" required>
+                @foreach (var s in Model.Services)
+                {
+                    <option value="@s.Id">[@s.Modality] @s.Name (@s.Price.ToString("N0"))</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Priority</label>
+            <select name="Priority" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<DiagnosticPriority>()"></select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Clinical Indication</label>
+            <input name="ClinicalIndication" class="form-control form-control-sm" placeholder="Suspected infiltrate / trauma..." />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Create Order</button>
+        </div>
+    </form>
+</div>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Order / Accession</th><th>Modality</th><th>Patient</th><th>Procedure</th><th>Status</th><th class="text-end">Action</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Orders.Items.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No radiology orders found.</td></tr>
+                }
+                else
+                {
+                    @foreach (var o in Model.Orders.Items)
+                    {
+                        <tr class="small">
+                            <td><code>@o.OrderNumber</code><div class="text-muted">@o.AccessionNumber</div></td>
+                            <td><span class="badge bg-info text-dark">@o.Modality</span></td>
+                            <td class="fw-semibold">@o.PatientName<div class="text-muted fw-normal">@o.PatientRegistrationNumber</div></td>
+                            <td>@o.ProcedureName</td>
+                            <td><span class="badge bg-primary">@o.Status</span></td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-outline-primary">Open Study</a></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,186 @@
+@using HMS.Domain.Enums
+@model ClinicalEmrIndexViewModel
+@{
+    ViewData["Title"] = "Clinical EMR";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Clinical EMR &amp; Medical Records</h1>
+        <p class="text-muted small mb-0">Version-controlled clinical documentation with electronic signing and immutable amendment audit history.</p>
+    </div>
+    <a asp-action="Allergies" class="btn btn-sm btn-outline-danger"><i class="bi bi-exclamation-triangle me-1"></i>Patient Allergies</a>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm">
+                <option value="">All Hospitals</option>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Query.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm">
+                <option value="">All Doctors</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id" selected="@(Model.Query.DoctorId == d.Id)">@d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Status</label>
+            <select name="Status" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<ClinicalRecordStatus>()">
+                <option value="">All</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Search</label>
+            <div class="d-flex gap-1">
+                <input name="Search" value="@Model.Query.Search" placeholder="Record # / Title / Diagnosis / Patient..." class="form-control form-control-sm" />
+                <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small">Create New Draft Clinical Record</div>
+    <form asp-action="Create" method="post" class="card-body row g-2">
+        @Html.AntiForgeryToken()
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm" required>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Create.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Branch</label>
+            <select name="BranchId" class="form-select form-select-sm" required>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id" selected="@(Model.Create.BranchId == b.Id)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Department</label>
+            <select name="DepartmentId" class="form-select form-select-sm" required>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.Id" selected="@(Model.Create.DepartmentId == d.Id)">@d.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Record Type</label>
+            <select name="RecordType" class="form-select form-select-sm">
+                <option value="ClinicalNote">Clinical Note</option>
+                <option value="HistoryAndPhysical">History &amp; Physical</option>
+                <option value="ProcedureNote">Procedure Note</option>
+                <option value="ConsultationNote">Consultation Note</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Patient</label>
+            <select name="PatientId" class="form-select form-select-sm" required>
+                <option value="">Select Patient...</option>
+                @foreach (var p in Model.Patients)
+                {
+                    <option value="@p.Id">@p.FullName (@p.RegistrationNumber)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm" required>
+                <option value="">Select Doctor...</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id">Dr. @d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small mb-1">Title</label>
+            <input name="Title" class="form-control form-control-sm" placeholder="Clinical document title..." required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small mb-1">Present Complaints</label>
+            <textarea name="PresentComplaints" rows="2" class="form-control form-control-sm"></textarea>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small mb-1">Diagnosis</label>
+            <textarea name="Diagnosis" rows="2" class="form-control form-control-sm"></textarea>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small mb-1">Examination Findings</label>
+            <textarea name="ExaminationFindings" rows="2" class="form-control form-control-sm"></textarea>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small mb-1">Treatment Plan</label>
+            <textarea name="TreatmentPlan" rows="2" class="form-control form-control-sm"></textarea>
+        </div>
+        <div class="col-12 text-end">
+            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-plus me-1"></i>Save Draft EMR</button>
+        </div>
+    </form>
+</div>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Record #</th>
+                    <th>Patient</th>
+                    <th>Doctor / Dept</th>
+                    <th>Title &amp; Diagnosis</th>
+                    <th>Ver</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Result.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No clinical records found.</td></tr>
+                }
+                else
+                {
+                    @foreach (var r in Model.Result.Items)
+                    {
+                        var badge = r.Status switch
+                        {
+                            ClinicalRecordStatus.Draft => "bg-warning text-dark",
+                            ClinicalRecordStatus.Signed => "bg-success",
+                            ClinicalRecordStatus.Locked => "bg-primary",
+                            ClinicalRecordStatus.Amended => "bg-info text-dark",
+                            _ => "bg-secondary"
+                        };
+                        <tr>
+                            <td class="small"><code>@r.RecordNumber</code><div class="text-muted">@r.RecordType</div></td>
+                            <td class="small fw-semibold">@r.PatientName<div class="text-muted fw-normal">@r.PatientRegistrationNumber</div></td>
+                            <td class="small">Dr. @r.DoctorName<div class="text-muted">@r.DepartmentName</div></td>
+                            <td class="small"><strong>@r.Title</strong><div class="text-muted">@r.Diagnosis</div></td>
+                            <td class="small">v@r.CurrentVersionNumber</td>
+                            <td><span class="badge @badge">@r.Status</span></td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Open Chart</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

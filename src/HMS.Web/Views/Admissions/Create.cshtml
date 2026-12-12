@@ -1,0 +1,95 @@
+@using HMS.Domain.Enums
+@model AdmissionCreateViewModel
+@{
+    ViewData["Title"] = "New IPD Admission";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Register Inpatient Admission</h1>
+        <p class="text-muted small mb-0">Transactional IPD registration with optional immediate bed allocation.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to Admissions</a>
+</div>
+
+<form asp-action="Create" method="post" class="card hms-card">
+    @Html.AntiForgeryToken()
+    <div class="card-body row g-3">
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm" required>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Input.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Branch</label>
+            <select name="BranchId" class="form-select form-select-sm" required>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id" selected="@(Model.Input.BranchId == b.Id)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Department</label>
+            <select name="DepartmentId" class="form-select form-select-sm" required>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.Id" selected="@(Model.Input.DepartmentId == d.Id)">@d.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Patient</label>
+            <select name="PatientId" class="form-select form-select-sm" required>
+                @foreach (var p in Model.Patients)
+                {
+                    <option value="@p.Id" selected="@(Model.Input.PatientId == p.Id)">@p.FullName (@p.RegistrationNumber)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Admitting Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm" required>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id" selected="@(Model.Input.DoctorId == d.Id)">Dr. @d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Admission Type</label>
+            <select name="AdmissionType" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<AdmissionType>()"></select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small mb-1">Initial Bed (Optional)</label>
+            <select name="InitialBedId" class="form-select form-select-sm">
+                <option value="">Allocate later</option>
+                @foreach (var bed in Model.AvailableBeds)
+                {
+                    <option value="@bed.Id">@bed.WardName - @bed.BedNumber (@bed.BedCategory)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" value="true" name="AutoApproveIfAuthorized" id="autoApp" checked />
+                <label class="form-check-label small" for="autoApp">Auto-approve admission (Admitted/Active if bed assigned)</label>
+            </div>
+        </div>
+        <div class="col-12">
+            <label class="form-label small mb-1">Admitting Diagnosis</label>
+            <input name="AdmittingDiagnosis" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-12">
+            <label class="form-label small mb-1">Admission Notes</label>
+            <textarea name="AdmissionNotes" rows="2" class="form-control form-control-sm"></textarea>
+        </div>
+        <div class="col-12 text-end">
+            <button type="submit" class="btn btn-sm btn-primary">Create Admission</button>
+        </div>
+    </div>
+</form>

@@ -3,6 +3,11 @@ using HMS.Application.Interfaces;
 using HMS.Application.Services;
 using HMS.Application.Services.Phase3;
 using HMS.Application.Services.Phase4;
+using HMS.Application.Services.Phase5;
+using HMS.Application.Services.Phase6;
+using HMS.Application.Services.Phase7;
+using HMS.Application.Services.Phase8;
+using HMS.Application.Services.Phase9;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HMS.Application;
@@ -34,6 +39,35 @@ public static class DependencyInjection
         services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<IOpdService, OpdAndQueueService>();
         services.AddScoped<IConsultationService, ConsultationService>();
+
+        // Phase 5 Services
+        services.AddScoped<IClinicalEmrService, ClinicalEmrService>();
+        services.AddScoped<IPrescriptionService, PrescriptionService>();
+        services.AddScoped<IWardAndBedService, WardAndBedService>();
+        services.AddScoped<IIpdAdmissionService, IpdAdmissionService>();
+        services.AddScoped<INursingService, NursingService>();
+        services.AddScoped<IEmergencyService, EmergencyService>();
+
+        // Phase 6 Services (LIS & RIS)
+        services.AddScoped<ILabService, LabService>();
+        services.AddScoped<IRadiologyService, RadiologyService>();
+
+        // Phase 7 Services (Pharmacy & Inventory)
+        services.AddScoped<IPharmacyService, PharmacyService>();
+        services.AddScoped<IInventoryService, InventoryService>();
+
+        // Phase 8 Services (Billing, Insurance & Accounts)
+        services.AddScoped<IBillingService, BillingService>();
+        services.AddScoped<IInsuranceService, InsuranceService>();
+        services.AddScoped<IAccountsService, AccountsService>();
+
+        // Phase 9 Services (OT, Blood Bank, HR/Payroll, Operations, Telemedicine & Patient Portal)
+        services.AddScoped<IOperationTheatreService, OperationTheatreService>();
+        services.AddScoped<IBloodBankService, BloodBankService>();
+        services.AddScoped<IHrPayrollService, HrPayrollService>();
+        services.AddScoped<IFacilityOperationsService, FacilityOperationsService>();
+        services.AddSingleton<ITelemedicineProviderAdapter, DefaultTelemedicineProviderAdapter>();
+        services.AddScoped<ITelemedicineAndPortalService, TelemedicineAndPortalService>();
 
         return services;
     }

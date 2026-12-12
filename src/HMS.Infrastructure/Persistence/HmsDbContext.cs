@@ -2,11 +2,23 @@ using System.Linq.Expressions;
 using HMS.Application.Interfaces;
 using HMS.Domain.Common;
 using HMS.Domain.Entities;
+using HMS.Domain.Entities.Accounts;
+using HMS.Domain.Entities.Billing;
+using HMS.Domain.Entities.BloodBank;
+using HMS.Domain.Entities.Clinical;
+using HMS.Domain.Entities.Diagnostics;
+using HMS.Domain.Entities.Hr;
 using HMS.Domain.Entities.Identity;
+using HMS.Domain.Entities.Inpatient;
+using HMS.Domain.Entities.Insurance;
+using HMS.Domain.Entities.Inventory;
 using HMS.Domain.Entities.MasterData;
 using HMS.Domain.Entities.Opd;
+using HMS.Domain.Entities.Operations;
+using HMS.Domain.Entities.OperationTheatre;
 using HMS.Domain.Entities.Organization;
 using HMS.Domain.Entities.Patients;
+using HMS.Domain.Entities.Pharmacy;
 using HMS.Domain.Entities.Staff;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -89,6 +101,89 @@ public sealed class HmsDbContext
     public DbSet<Consultation> Consultations => Set<Consultation>();
     public DbSet<ConsultationVitals> ConsultationVitals => Set<ConsultationVitals>();
 
+    // Phase 5 Clinical EMR, Prescriptions, Inpatient (IPD) & Emergency
+    public DbSet<PatientAllergy> PatientAllergies => Set<PatientAllergy>();
+    public DbSet<ClinicalRecord> ClinicalRecords => Set<ClinicalRecord>();
+    public DbSet<ClinicalRecordVersion> ClinicalRecordVersions => Set<ClinicalRecordVersion>();
+    public DbSet<Prescription> Prescriptions => Set<Prescription>();
+    public DbSet<PrescriptionItem> PrescriptionItems => Set<PrescriptionItem>();
+    public DbSet<Ward> Wards => Set<Ward>();
+    public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<Bed> Beds => Set<Bed>();
+    public DbSet<Admission> Admissions => Set<Admission>();
+    public DbSet<BedAssignment> BedAssignments => Set<BedAssignment>();
+    public DbSet<IpdProgressNote> IpdProgressNotes => Set<IpdProgressNote>();
+    public DbSet<DischargeSummary> DischargeSummaries => Set<DischargeSummary>();
+    public DbSet<NursingAssignment> NursingAssignments => Set<NursingAssignment>();
+    public DbSet<NursingVitalRecord> NursingVitalRecords => Set<NursingVitalRecord>();
+    public DbSet<NursingNote> NursingNotes => Set<NursingNote>();
+    public DbSet<MedicationAdministrationRecord> MedicationAdministrationRecords => Set<MedicationAdministrationRecord>();
+    public DbSet<EmergencyCase> EmergencyCases => Set<EmergencyCase>();
+    public DbSet<TriageAssessment> TriageAssessments => Set<TriageAssessment>();
+
+    // Phase 6 Diagnostics (LIS & Radiology)
+    public DbSet<LabTestMaster> LabTestMasters => Set<LabTestMaster>();
+    public DbSet<LabTestProfile> LabTestProfiles => Set<LabTestProfile>();
+    public DbSet<LabTestProfileItem> LabTestProfileItems => Set<LabTestProfileItem>();
+    public DbSet<LabOrder> LabOrders => Set<LabOrder>();
+    public DbSet<LabOrderItem> LabOrderItems => Set<LabOrderItem>();
+    public DbSet<LabCriticalAlert> LabCriticalAlerts => Set<LabCriticalAlert>();
+    public DbSet<RadiologyServiceMaster> RadiologyServiceMasters => Set<RadiologyServiceMaster>();
+    public DbSet<RadiologyOrder> RadiologyOrders => Set<RadiologyOrder>();
+    public DbSet<RadiologyReport> RadiologyReports => Set<RadiologyReport>();
+
+    // Phase 7 Pharmacy & Inventory
+    public DbSet<Medicine> Medicines => Set<Medicine>();
+    public DbSet<MedicineBatch> MedicineBatches => Set<MedicineBatch>();
+    public DbSet<PharmacySale> PharmacySales => Set<PharmacySale>();
+    public DbSet<PharmacySaleItem> PharmacySaleItems => Set<PharmacySaleItem>();
+    public DbSet<PharmacyReturn> PharmacyReturns => Set<PharmacyReturn>();
+    public DbSet<PharmacyReturnItem> PharmacyReturnItems => Set<PharmacyReturnItem>();
+    public DbSet<PharmacyStockLedger> PharmacyStockLedgers => Set<PharmacyStockLedger>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
+    public DbSet<InventoryStockBalance> InventoryStockBalances => Set<InventoryStockBalance>();
+    public DbSet<StockRequisition> StockRequisitions => Set<StockRequisition>();
+    public DbSet<StockRequisitionItem> StockRequisitionItems => Set<StockRequisitionItem>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderItem> PurchaseOrderItems => Set<PurchaseOrderItem>();
+    public DbSet<GoodsReceiptNote> GoodsReceiptNotes => Set<GoodsReceiptNote>();
+    public DbSet<GoodsReceiptItem> GoodsReceiptItems => Set<GoodsReceiptItem>();
+    public DbSet<StockMovementLedger> StockMovementLedgers => Set<StockMovementLedger>();
+
+    // Phase 8 Billing, Insurance & Accounts
+    public DbSet<TaxConfiguration> TaxConfigurations => Set<TaxConfiguration>();
+    public DbSet<BillingPackage> BillingPackages => Set<BillingPackage>();
+    public DbSet<BillingPackageItem> BillingPackageItems => Set<BillingPackageItem>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
+    public DbSet<PatientDeposit> PatientDeposits => Set<PatientDeposit>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+    public DbSet<InsuranceProvider> InsuranceProviders => Set<InsuranceProvider>();
+    public DbSet<PatientInsurancePolicy> PatientInsurancePolicies => Set<PatientInsurancePolicy>();
+    public DbSet<InsuranceClaim> InsuranceClaims => Set<InsuranceClaim>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+    public DbSet<JournalEntryLine> JournalEntryLines => Set<JournalEntryLine>();
+
+    // Phase 9 OT, Blood Bank, HR/Payroll, Ambulance, Maintenance, Telemedicine & Portal
+    public DbSet<OperatingTheatre> OperatingTheatres => Set<OperatingTheatre>();
+    public DbSet<SurgerySchedule> SurgerySchedules => Set<SurgerySchedule>();
+    public DbSet<BloodDonor> BloodDonors => Set<BloodDonor>();
+    public DbSet<BloodBagInventory> BloodBagInventories => Set<BloodBagInventory>();
+    public DbSet<BloodTransfusionRecord> BloodTransfusionRecords => Set<BloodTransfusionRecord>();
+    public DbSet<StaffLeaveRequest> StaffLeaveRequests => Set<StaffLeaveRequest>();
+    public DbSet<SalaryStructure> SalaryStructures => Set<SalaryStructure>();
+    public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<Payslip> Payslips => Set<Payslip>();
+    public DbSet<AmbulanceVehicle> AmbulanceVehicles => Set<AmbulanceVehicle>();
+    public DbSet<AmbulanceTrip> AmbulanceTrips => Set<AmbulanceTrip>();
+    public DbSet<FacilityEquipment> FacilityEquipments => Set<FacilityEquipment>();
+    public DbSet<MaintenanceTicket> MaintenanceTickets => Set<MaintenanceTicket>();
+    public DbSet<BiomedicalWasteLog> BiomedicalWasteLogs => Set<BiomedicalWasteLog>();
+    public DbSet<TelemedicineSession> TelemedicineSessions => Set<TelemedicineSession>();
+    public DbSet<PatientFeedback> PatientFeedbacks => Set<PatientFeedback>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
@@ -121,6 +216,18 @@ public sealed class HmsDbContext
         modelBuilder.Entity<DoctorDepartment>().HasQueryFilter(dd => !dd.Doctor.IsDeleted && !dd.Department.IsDeleted);
         modelBuilder.Entity<AppointmentStatusHistory>().HasQueryFilter(h => !h.Appointment.IsDeleted);
         modelBuilder.Entity<OpdQueueHistory>().HasQueryFilter(h => !h.OpdQueue.IsDeleted);
+        modelBuilder.Entity<ClinicalRecordVersion>().HasQueryFilter(v => !v.ClinicalRecord.IsDeleted);
+        modelBuilder.Entity<PrescriptionItem>().HasQueryFilter(i => !i.Prescription.IsDeleted);
+        modelBuilder.Entity<LabTestProfileItem>().HasQueryFilter(i => !i.LabTestProfile.IsDeleted && !i.LabTestMaster.IsDeleted);
+        modelBuilder.Entity<PharmacySaleItem>().HasQueryFilter(i => !i.PharmacySale.IsDeleted && !i.Medicine.IsDeleted);
+        modelBuilder.Entity<PharmacyReturnItem>().HasQueryFilter(i => !i.PharmacyReturn.IsDeleted);
+        modelBuilder.Entity<StockRequisitionItem>().HasQueryFilter(i => !i.StockRequisition.IsDeleted && !i.InventoryItem.IsDeleted);
+        modelBuilder.Entity<PurchaseOrderItem>().HasQueryFilter(i => !i.PurchaseOrder.IsDeleted && !i.InventoryItem.IsDeleted);
+        modelBuilder.Entity<GoodsReceiptItem>().HasQueryFilter(i => !i.GoodsReceiptNote.IsDeleted && !i.InventoryItem.IsDeleted);
+        modelBuilder.Entity<BillingPackageItem>().HasQueryFilter(i => !i.BillingPackage.IsDeleted);
+        modelBuilder.Entity<InvoiceItem>().HasQueryFilter(i => !i.Invoice.IsDeleted);
+        modelBuilder.Entity<JournalEntryLine>().HasQueryFilter(l => !l.JournalEntry.IsDeleted && !l.Account.IsDeleted);
+        modelBuilder.Entity<Payslip>().HasQueryFilter(p => !p.PayrollRun.IsDeleted && !p.StaffMember.IsDeleted);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

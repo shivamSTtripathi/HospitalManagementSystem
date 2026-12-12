@@ -1,0 +1,55 @@
+@model RadiologyServicesViewModel
+@{
+    ViewData["Title"] = "Radiology Service Catalog";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Radiology Modalities &amp; Imaging Procedures</h1>
+        <p class="text-muted small mb-0">Configure diagnostic imaging services across X-Ray, CT, MRI, Ultrasound, and Cardiology modalities.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to RIS Orders</a>
+</div>
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small">Add Radiology Service</div>
+    <form asp-action="CreateService" method="post" class="card-body row g-2">
+        @Html.AntiForgeryToken()
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm" required>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.CreateService.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2"><label class="form-label small mb-1">Code</label><input name="Code" class="form-control form-control-sm" placeholder="CXR_PA" required /></div>
+        <div class="col-md-3"><label class="form-label small mb-1">Procedure Name</label><input name="Name" class="form-control form-control-sm" placeholder="Chest X-Ray PA" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Modality</label><input name="Modality" value="X-Ray" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small mb-1">Price</label><input name="Price" type="number" step="0.01" value="600" class="form-control form-control-sm" required /></div>
+        <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Procedure</button></div>
+    </form>
+</div>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr><th>Code</th><th>Modality</th><th>Procedure</th><th>Duration (min)</th><th>Price</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Services)
+                {
+                    <tr class="small">
+                        <td><code>@s.Code</code></td>
+                        <td><span class="badge bg-info text-dark">@s.Modality</span></td>
+                        <td class="fw-semibold">@s.Name</td>
+                        <td>@s.EstimatedMinutes min</td>
+                        <td>@s.Price.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

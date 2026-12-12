@@ -1,0 +1,107 @@
+@using HMS.Domain.Enums
+@model FacilityOperationsIndexViewModel
+@{
+    ViewData["Title"] = "Ambulance, Maintenance & Biomedical Waste";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Ambulance Dispatch, Biomedical Equipment &amp; Waste Tracking</h1>
+        <p class="text-muted small mb-0">Manage emergency fleet dispatch &amp; odometers, biomedical maintenance tickets, and regulated waste manifests.</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Register Ambulance &amp; Dispatch</div>
+            <div class="card-body">
+                <form asp-action="CreateVehicle" method="post" class="row g-2 mb-3 border-bottom pb-3">
+                    @Html.AntiForgeryToken()<input type="hidden" name="HospitalId" value="@Model.HospitalId" /><input type="hidden" name="BranchId" value="@Model.BranchId" />
+                    <div class="col-5"><input name="VehicleNumber" class="form-control form-control-sm" placeholder="MH12-AMB-01" required /></div>
+                    <div class="col-4"><input name="VehicleType" value="ALS" class="form-control form-control-sm" required /></div>
+                    <div class="col-3"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Add Fleet</button></div>
+                </form>
+                <form asp-action="DispatchAmbulance" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()<input type="hidden" name="HospitalId" value="@Model.HospitalId" /><input type="hidden" name="BranchId" value="@Model.BranchId" />
+                    <div class="col-12">
+                        <select name="AmbulanceVehicleId" class="form-select form-select-sm" required>
+                            @foreach (var v in Model.Vehicles.Where(x => x.Status == AmbulanceStatus.Available)) { <option value="@v.Id">@v.VehicleNumber (@v.VehicleType)</option> }
+                        </select>
+                    </div>
+                    <div class="col-6"><input name="PickupLocation" class="form-control form-control-sm" placeholder="Pickup" required /></div>
+                    <div class="col-6"><input name="DropLocation" class="form-control form-control-sm" placeholder="Hospital ER" required /></div>
+                    <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-danger w-100">Dispatch Ambulance</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Equipment &amp; Maintenance Tickets</div>
+            <div class="card-body">
+                <form asp-action="CreateEquipment" method="post" class="row g-2 mb-3 border-bottom pb-3">
+                    @Html.AntiForgeryToken()<input type="hidden" name="HospitalId" value="@Model.HospitalId" /><input type="hidden" name="BranchId" value="@Model.BranchId" />
+                    <div class="col-4"><input name="AssetCode" class="form-control form-control-sm" placeholder="EQ-VENT-1" required /></div>
+                    <div class="col-5"><input name="Name" class="form-control form-control-sm" placeholder="ICU Ventilator" required /></div>
+                    <div class="col-3"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Add Asset</button></div>
+                </form>
+                <form asp-action="CreateTicket" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()<input type="hidden" name="HospitalId" value="@Model.HospitalId" /><input type="hidden" name="BranchId" value="@Model.BranchId" />
+                    <div class="col-6">
+                        <select name="FacilityEquipmentId" class="form-select form-select-sm">
+                            <option value="">General Facility</option>
+                            @foreach (var e in Model.Equipment) { <option value="@e.Id">@e.AssetCode - @e.Name</option> }
+                        </select>
+                    </div>
+                    <div class="col-6"><input name="Title" class="form-control form-control-sm" placeholder="Sensor calibration" required /></div>
+                    <div class="col-12"><input name="Description" class="form-control form-control-sm" placeholder="Repair details..." required /></div>
+                    <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-warning w-100">Log Ticket</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Biomedical Waste Disposal Log</div>
+            <form asp-action="RecordWasteLog" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()<input type="hidden" name="HospitalId" value="@Model.HospitalId" /><input type="hidden" name="BranchId" value="@Model.BranchId" />
+                <div class="col-7"><label class="form-label small mb-1">Category</label><input name="WasteCategory" value="Yellow - Infectious" class="form-control form-control-sm" required /></div>
+                <div class="col-5"><label class="form-label small mb-1">Weight (kg)</label><input name="WeightKg" type="number" step="0.01" min="0.1" value="12.5" class="form-control form-control-sm" required /></div>
+                <div class="col-12"><label class="form-label small mb-1">Authorized Vendor</label><input name="DisposedByVendor" class="form-control form-control-sm" placeholder="EcoMed Waste Disposal Ltd" required /></div>
+                <div class="col-12 text-end mt-3"><button type="submit" class="btn btn-sm btn-success w-100">Log Manifest</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card hms-card"><div class="card-header bg-white fw-semibold small">Ambulance Trips (@Model.Trips.Count)</div>
+            <table class="table table-sm mb-0"><thead class="table-light"><tr><th>Trip #</th><th>Vehicle</th><th>Route</th><th>Status</th><th>Action</th></tr></thead><tbody>
+                @foreach (var t in Model.Trips)
+                {
+                    <tr class="small">
+                        <td><code>@t.TripNumber</code></td><td>@t.VehicleNumber</td><td>@t.PickupLocation &rarr; @t.DropLocation</td><td>@t.Status</td>
+                        <td>@if (t.Status == AmbulanceTripStatus.Dispatched) { <form asp-action="CompleteTrip" method="post" class="d-flex gap-1">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@t.Id" /><input type="hidden" name="hospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" /><input name="DistanceKm" type="number" value="15" class="form-control form-control-sm" style="width:60px" /><button class="btn btn-sm btn-success">Complete</button></form> }</td>
+                    </tr>
+                }
+            </tbody></table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card hms-card"><div class="card-header bg-white fw-semibold small">Maintenance Tickets (@Model.Tickets.Count)</div>
+            <table class="table table-sm mb-0"><thead class="table-light"><tr><th>Ticket #</th><th>Title</th><th>Status</th><th>Action</th></tr></thead><tbody>
+                @foreach (var m in Model.Tickets)
+                {
+                    <tr class="small">
+                        <td><code>@m.TicketNumber</code></td><td>@m.Title</td><td>@m.Status</td>
+                        <td>@if (m.Status != MaintenanceTicketStatus.Resolved) { <form asp-action="ResolveTicket" method="post" class="d-flex gap-1">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@m.Id" /><input type="hidden" name="hospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" /><input name="ResolutionNotes" value="Serviced & tested" class="form-control form-control-sm" style="width:120px" /><button class="btn btn-sm btn-outline-success">Resolve</button></form> }</td>
+                    </tr>
+                }
+            </tbody></table>
+        </div>
+    </div>
+</div>

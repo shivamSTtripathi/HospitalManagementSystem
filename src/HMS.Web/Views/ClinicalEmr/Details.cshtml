@@ -1,0 +1,158 @@
+@using HMS.Domain.Enums
+@model ClinicalEmrDetailsViewModel
+@{
+    var r = Model.Record;
+    ViewData["Title"] = $"EMR {r.RecordNumber}";
+    var isDraft = r.Status == ClinicalRecordStatus.Draft;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">@r.Title <code class="ms-2">@r.RecordNumber</code></h1>
+        <p class="text-muted small mb-0">@r.PatientName (@r.PatientRegistrationNumber) &middot; Dr. @r.DoctorName &middot; @r.DepartmentName &middot; Version v@r.CurrentVersionNumber</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Allergies" asp-route-patientId="@r.PatientId" asp-route-hospitalId="@r.HospitalId" class="btn btn-sm btn-outline-danger">Patient Allergies (@Model.PatientAllergies.Count(a => a.IsActive))</a>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to EMR</a>
+    </div>
+</div>
+
+@if (Model.PatientAllergies.Any(a => a.IsActive))
+{
+    <div class="alert alert-danger py-2 small">
+        <strong><i class="bi bi-exclamation-octagon me-1"></i>Active Patient Allergies:</strong>
+        @string.Join(", ", Model.PatientAllergies.Where(a => a.IsActive).Select(a => $"{a.Allergen} ({a.Severity})"))
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        @if (isDraft)
+        {
+            <div class="card hms-card mb-3">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold small">Editable Clinical Draft</span>
+                    <form asp-action="Sign" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Sign and lock this clinical record? Signed records cannot be overwritten directly.');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-pen me-1"></i>Sign &amp; Lock EMR</button>
+                    </form>
+                </div>
+                <form asp-action="UpdateDraft" asp-route-id="@r.Id" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Title</label>
+                        <input name="Title" value="@Model.UpdateDraft.Title" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Present Complaints</label>
+                        <textarea name="PresentComplaints" rows="2" class="form-control form-control-sm">@Model.UpdateDraft.PresentComplaints</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Medical History</label>
+                        <textarea name="MedicalHistory" rows="2" class="form-control form-control-sm">@Model.UpdateDraft.MedicalHistory</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Surgical History</label>
+                        <textarea name="SurgicalHistory" rows="2" class="form-control form-control-sm">@Model.UpdateDraft.SurgicalHistory</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Family History</label>
+                        <textarea name="FamilyHistory" rows="2" class="form-control form-control-sm">@Model.UpdateDraft.FamilyHistory</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Examination Findings</label>
+                        <textarea name="ExaminationFindings" rows="2" class="form-control form-control-sm">@Model.UpdateDraft.ExaminationFindings</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Diagnosis</label>
+                        <textarea name="Diagnosis" rows="2" class="form-control form-control-sm">@Model.UpdateDraft.Diagnosis</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Treatment Plan</label>
+                        <textarea name="TreatmentPlan" rows="2" class="form-control form-control-sm">@Model.UpdateDraft.TreatmentPlan</textarea>
+                    </div>
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-sm btn-primary">Save Draft</button>
+                    </div>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="card hms-card mb-3 border-success">
+                <div class="card-header bg-success bg-opacity-10 d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold small text-success"><i class="bi bi-lock-fill me-1"></i>Signed &amp; Immutable Record (@r.Status)</span>
+                    <span class="small text-muted">Signed by @r.SignedBy at @r.SignedAtUtc?.ToString("dd MMM yyyy HH:mm") UTC</span>
+                </div>
+                <div class="card-body small">
+                    <div class="mb-2"><strong>Diagnosis:</strong> @r.Diagnosis</div>
+                    <div class="mb-2"><strong>Present Complaints:</strong> @r.PresentComplaints</div>
+                    <div class="mb-2"><strong>Examination Findings:</strong> @r.ExaminationFindings</div>
+                    <div class="mb-2"><strong>Treatment Plan:</strong> @r.TreatmentPlan</div>
+                    <div class="row text-muted">
+                        <div class="col-md-4"><strong>Medical Hx:</strong> @r.MedicalHistory</div>
+                        <div class="col-md-4"><strong>Surgical Hx:</strong> @r.SurgicalHistory</div>
+                        <div class="col-md-4"><strong>Family Hx:</strong> @r.FamilyHistory</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card hms-card">
+                <div class="card-header bg-white fw-semibold small text-primary">Create Audited Amendment (Preserves Prior Versions)</div>
+                <form asp-action="Amend" asp-route-id="@r.Id" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-12">
+                        <label class="form-label small mb-1 fw-semibold">Amendment Reason (Required)</label>
+                        <input name="AmendmentReason" class="form-control form-control-sm" placeholder="Clinical rationale for amendment..." required minlength="5" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Updated Title</label>
+                        <input name="Title" value="@Model.Amend.Title" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Updated Diagnosis</label>
+                        <textarea name="Diagnosis" rows="2" class="form-control form-control-sm">@Model.Amend.Diagnosis</textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Updated Treatment Plan</label>
+                        <textarea name="TreatmentPlan" rows="2" class="form-control form-control-sm">@Model.Amend.TreatmentPlan</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Updated Examination Findings</label>
+                        <textarea name="ExaminationFindings" rows="2" class="form-control form-control-sm">@Model.Amend.ExaminationFindings</textarea>
+                    </div>
+                    <input type="hidden" name="PresentComplaints" value="@Model.Amend.PresentComplaints" />
+                    <input type="hidden" name="MedicalHistory" value="@Model.Amend.MedicalHistory" />
+                    <input type="hidden" name="SurgicalHistory" value="@Model.Amend.SurgicalHistory" />
+                    <input type="hidden" name="FamilyHistory" value="@Model.Amend.FamilyHistory" />
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-sm btn-warning">Record Audited Amendment (v@(r.CurrentVersionNumber + 1))</button>
+                    </div>
+                </form>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card hms-card">
+            <div class="card-header bg-white fw-semibold small">Immutable Version History (@r.Versions.Count)</div>
+            <div class="list-group list-group-flush">
+                @foreach (var v in r.Versions.OrderByDescending(x => x.VersionNumber))
+                {
+                    <div class="list-group-item small">
+                        <div class="d-flex justify-content-between">
+                            <span class="fw-semibold">v@v.VersionNumber &middot; @v.ChangeType</span>
+                            <span class="badge bg-secondary">@v.StatusAtVersion</span>
+                        </div>
+                        <div class="text-muted">By @v.AuthoredBy at @v.AuthoredAtUtc.ToString("dd MMM yyyy HH:mm") UTC</div>
+                        @if (!string.IsNullOrWhiteSpace(v.AmendmentReason))
+                        {
+                            <div class="text-danger mt-1"><strong>Reason:</strong> @v.AmendmentReason</div>
+                        }
+                        <div class="mt-1"><strong>Diagnosis:</strong> @v.Diagnosis</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

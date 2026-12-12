@@ -1,0 +1,118 @@
+@using HMS.Domain.Enums
+@model InventoryRequisitionsViewModel
+@{
+    ViewData["Title"] = "Department Stock Requisitions";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Department Stock Requisitions</h1>
+        <p class="text-muted small mb-0">Submit department stock requests, enforce Inventory Manager approval, and issue verified balances from branch stores.</p>
+    </div>
+    <a asp-action="Index" asp-route-hospitalId="@Model.HospitalId" asp-route-branchId="@Model.BranchId" class="btn btn-sm btn-outline-secondary">Back to Inventory</a>
+</div>
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small">Submit Department Requisition</div>
+    <form asp-action="CreateRequisition" method="post" class="card-body row g-2">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="HospitalId" value="@Model.CreateRequisition.HospitalId" />
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Branch</label>
+            <select name="BranchId" class="form-select form-select-sm" required>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id" selected="@(Model.CreateRequisition.BranchId == b.Id)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Department</label>
+            <select name="DepartmentId" class="form-select form-select-sm" required>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.Id" selected="@(Model.CreateRequisition.DepartmentId == d.Id)">@d.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Inventory Item</label>
+            <select name="Items[0].InventoryItemId" class="form-select form-select-sm" required>
+                <option value="">Select Item...</option>
+                @foreach (var i in Model.Items)
+                {
+                    <option value="@i.Id">@i.Code - @i.Name (On Hand: @i.TotalQuantityOnHand)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2"><label class="form-label small mb-1">Qty Requested</label><input name="Items[0].RequestedQuantity" type="number" min="1" value="5" class="form-control form-control-sm" required /></div>
+        <div class="col-md-10"><input name="Notes" class="form-control form-control-sm" placeholder="Clinical/operational usage note..." /></div>
+        <div class="col-md-2 text-end"><button type="submit" class="btn btn-sm btn-primary w-100">Submit Requisition</button></div>
+    </form>
+</div>
+
+<div class="card hms-card">
+    <div class="card-header bg-white fw-semibold small">Stock Requisitions (@Model.Requisitions.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Req #</th><th>Department / Branch</th><th>Items</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+                @if (Model.Requisitions.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">No department requisitions submitted yet.</td></tr>
+                }
+                else
+                {
+                    @foreach (var r in Model.Requisitions)
+                    {
+                        <tr class="small">
+                            <td><code>@r.RequisitionNumber</code><div class="text-muted">@r.RequestedAtUtc.ToString("dd MMM HH:mm") UTC</div></td>
+                            <td class="fw-semibold">@r.DepartmentName<div class="text-muted fw-normal">@r.BranchName</div></td>
+                            <td>
+                                @foreach (var line in r.Items)
+                                {
+                                    <div>@line.ItemName: Req @line.RequestedQuantity / Issued @line.IssuedQuantity</div>
+                                }
+                            </td>
+                            <td><span class="badge @(r.Status == RequisitionStatus.Fulfilled ? "bg-success" : r.Status == RequisitionStatus.Approved ? "bg-primary" : r.Status == RequisitionStatus.Rejected ? "bg-danger" : "bg-warning text-dark")">@r.Status</span></td>
+                            <td>
+                                @if (r.Status == RequisitionStatus.Submitted)
+                                {
+                                    <div class="d-flex gap-1">
+                                        <form asp-action="DecideRequisition" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <input type="hidden" name="hospitalId" value="@Model.HospitalId" />
+                                            <input type="hidden" name="branchId" value="@Model.BranchId" />
+                                            <input type="hidden" name="Approve" value="true" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Approve</button>
+                                        </form>
+                                        <form asp-action="DecideRequisition" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@r.Id" />
+                                            <input type="hidden" name="hospitalId" value="@Model.HospitalId" />
+                                            <input type="hidden" name="branchId" value="@Model.BranchId" />
+                                            <input type="hidden" name="Approve" value="false" />
+                                            <input type="hidden" name="RejectionReason" value="Rejected by manager" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                        </form>
+                                    </div>
+                                }
+                                else if (r.Status == RequisitionStatus.Approved)
+                                {
+                                    <form asp-action="IssueRequisition" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="hospitalId" value="@Model.HospitalId" />
+                                        <input type="hidden" name="branchId" value="@Model.BranchId" />
+                                        <button type="submit" class="btn btn-sm btn-success">Issue Stock</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

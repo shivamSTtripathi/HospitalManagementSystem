@@ -1,0 +1,144 @@
+@model PharmacyCatalogViewModel
+@{
+    ViewData["Title"] = "Medicine Catalog & Batch Stock";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Medicine Master Catalog &amp; Batch Inventory</h1>
+        <p class="text-muted small mb-0">Register medicines, configure reorder levels and prescription rules, and receive expiry-tracked stock batches.</p>
+    </div>
+    <a asp-action="Index" asp-route-hospitalId="@Model.HospitalId" class="btn btn-sm btn-outline-secondary">Back to Pharmacy</a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Add Medicine to Catalog</div>
+            <form asp-action="CreateMedicine" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Hospital</label>
+                    <select name="HospitalId" class="form-select form-select-sm" required>
+                        @foreach (var h in Model.Hospitals)
+                        {
+                            <option value="@h.Id" selected="@(Model.CreateMedicine.HospitalId == h.Id)">@h.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3"><label class="form-label small mb-1">Code</label><input name="Code" class="form-control form-control-sm" placeholder="AMOX500" required /></div>
+                <div class="col-md-5"><label class="form-label small mb-1">Brand / Name</label><input name="Name" class="form-control form-control-sm" placeholder="Amoxicillin 500mg" required /></div>
+                <div class="col-md-4"><label class="form-label small mb-1">Generic Name</label><input name="GenericName" class="form-control form-control-sm" placeholder="Amoxicillin" required /></div>
+                <div class="col-md-4"><label class="form-label small mb-1">Category</label><input name="Category" value="Antibiotic" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4"><label class="form-label small mb-1">Strength</label><input name="Strength" value="500mg" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label small mb-1">Dosage Form</label><input name="DosageForm" value="Capsule" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label small mb-1">Unit</label><input name="UnitOfMeasure" value="Capsule" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label small mb-1">Reorder Level</label><input name="ReorderLevel" type="number" min="0" value="50" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label small mb-1">MRP</label><input name="DefaultMrp" type="number" step="0.01" min="0.01" value="15.00" class="form-control form-control-sm" required /></div>
+                <div class="col-md-6 d-flex align-items-center gap-3 pt-1">
+                    <div class="form-check">
+                        <input type="checkbox" name="RequiresPrescription" value="true" checked class="form-check-input" id="rxReqCheck" />
+                        <label class="form-check-label small" for="rxReqCheck">Requires Rx</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="IsNarcotic" value="true" class="form-check-input" id="narcoticCheck" />
+                        <label class="form-check-label small" for="narcoticCheck">Narcotic / Controlled</label>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Medicine</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Receive Stock Batch (GRN / Direct Pharmacy Intake)</div>
+            <form asp-action="ReceiveBatch" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnAction" value="Catalog" />
+                <input type="hidden" name="HospitalId" value="@Model.ReceiveBatch.HospitalId" />
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Branch</label>
+                    <select name="BranchId" class="form-select form-select-sm" required>
+                        @foreach (var b in Model.Branches)
+                        {
+                            <option value="@b.Id" selected="@(Model.ReceiveBatch.BranchId == b.Id)">@b.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small mb-1">Medicine</label>
+                    <select name="MedicineId" class="form-select form-select-sm" required>
+                        <option value="">Select Medicine...</option>
+                        @foreach (var m in Model.Medicines)
+                        {
+                            <option value="@m.Id">@m.Code - @m.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">Supplier</label>
+                    <select name="SupplierId" class="form-select form-select-sm">
+                        <option value="">Optional...</option>
+                        @foreach (var s in Model.Suppliers)
+                        {
+                            <option value="@s.Id">@s.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4"><label class="form-label small mb-1">Batch #</label><input name="BatchNumber" class="form-control form-control-sm" placeholder="B-2026-01" required /></div>
+                <div class="col-md-4"><label class="form-label small mb-1">Expiry Date</label><input name="ExpiryDate" type="date" value="@Model.ReceiveBatch.ExpiryDate.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4"><label class="form-label small mb-1">Quantity</label><input name="Quantity" type="number" min="1" value="100" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4"><label class="form-label small mb-1">Purchase Price</label><input name="PurchasePrice" type="number" step="0.01" min="0" value="8.50" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4"><label class="form-label small mb-1">Selling Price</label><input name="SellingPrice" type="number" step="0.01" min="0.01" value="15.00" class="form-control form-control-sm" required /></div>
+                <div class="col-md-4 d-flex align-items-end justify-content-end"><button type="submit" class="btn btn-sm btn-success w-100">Receive Batch</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small">Medicine Catalog (@Model.Medicines.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Code</th><th>Name &amp; Generic</th><th>Category / Strength</th><th>Rx Rule</th><th>Reorder</th><th>Available (Non-Expired)</th><th>MRP</th></tr></thead>
+            <tbody>
+                @foreach (var m in Model.Medicines)
+                {
+                    <tr class="small">
+                        <td><code>@m.Code</code></td>
+                        <td class="fw-semibold">@m.Name<div class="text-muted fw-normal">@m.GenericName</div></td>
+                        <td>@m.Category &middot; @m.Strength @m.DosageForm</td>
+                        <td><span class="badge @(m.RequiresPrescription ? "bg-primary" : "bg-secondary")">@(m.RequiresPrescription ? "Rx Required" : "OTC Allowed")</span></td>
+                        <td>@m.ReorderLevel</td>
+                        <td class="fw-semibold @(m.IsLowStock ? "text-danger" : "text-success")">@m.NonExpiredAvailableStock @(m.IsLowStock ? "(LOW)" : "")</td>
+                        <td>@m.DefaultMrp.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card hms-card">
+    <div class="card-header bg-white fw-semibold small">Batch Lot Register (@Model.Batches.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Batch #</th><th>Medicine</th><th>Branch</th><th>Expiry</th><th>Available / Initial</th><th>Sell Price</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var b in Model.Batches)
+                {
+                    <tr class="small @(b.IsExpired ? "table-danger" : "")">
+                        <td><code>@b.BatchNumber</code></td>
+                        <td>@b.MedicineName</td>
+                        <td>@b.BranchName</td>
+                        <td>@b.ExpiryDate.ToString("yyyy-MM-dd")</td>
+                        <td><strong>@b.AvailableQuantity</strong> / @b.InitialQuantity</td>
+                        <td>@b.SellingPrice.ToString("N2")</td>
+                        <td><span class="badge @(b.IsExpired ? "bg-danger" : "bg-success")">@(b.IsExpired ? "EXPIRED (Blocked)" : "Sellable")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,247 @@
+@using HMS.Domain.Enums
+@model WardsAndBedsViewModel
+@{
+    ViewData["Title"] = "Wards & Beds";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Wards, Rooms &amp; Bed Inventory</h1>
+        <p class="text-muted small mb-0">Live hospital ward capacities, rooms, and bed occupancy controls.</p>
+    </div>
+    <a asp-controller="Admissions" asp-action="Index" class="btn btn-sm btn-primary"><i class="bi bi-hospital-fill me-1"></i>IPD Admissions</a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Add Ward</div>
+            <form asp-action="CreateWard" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-6">
+                    <label class="form-label small mb-1">Hospital</label>
+                    <select name="HospitalId" class="form-select form-select-sm" required>
+                        @foreach (var h in Model.Hospitals)
+                        {
+                            <option value="@h.Id" selected="@(Model.CreateWard.HospitalId == h.Id)">@h.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Branch</label>
+                    <select name="BranchId" class="form-select form-select-sm" required>
+                        @foreach (var b in Model.Branches)
+                        {
+                            <option value="@b.Id" selected="@(Model.CreateWard.BranchId == b.Id)">@b.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-4">
+                    <label class="form-label small mb-1">Code</label>
+                    <input name="Code" class="form-control form-control-sm" placeholder="GEN-W1" required />
+                </div>
+                <div class="col-8">
+                    <label class="form-label small mb-1">Ward Name</label>
+                    <input name="Name" class="form-control form-control-sm" placeholder="General Male Ward" required />
+                </div>
+                <div class="col-8">
+                    <label class="form-label small mb-1">Category</label>
+                    <input name="WardCategory" value="General Ward" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-4">
+                    <label class="form-label small mb-1">Capacity</label>
+                    <input name="TotalCapacity" type="number" value="10" min="1" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-sm btn-primary">Create Ward</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Add Room</div>
+            <form asp-action="CreateRoom" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.CreateRoom.HospitalId" />
+                <input type="hidden" name="BranchId" value="@Model.CreateRoom.BranchId" />
+                <div class="col-12">
+                    <label class="form-label small mb-1">Ward</label>
+                    <select name="WardId" class="form-select form-select-sm" required>
+                        @foreach (var w in Model.Wards)
+                        {
+                            <option value="@w.Id">@w.Name (@w.Code)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Room #</label>
+                    <input name="RoomNumber" class="form-control form-control-sm" placeholder="R-101" required />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Type</label>
+                    <input name="RoomType" value="General" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Daily Charge</label>
+                    <input name="DailyCharge" type="number" step="0.01" value="1500" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-6 d-flex align-items-end justify-content-end">
+                    <button type="submit" class="btn btn-sm btn-primary">Create Room</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Add Bed</div>
+            <form asp-action="CreateBed" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.CreateBed.HospitalId" />
+                <input type="hidden" name="BranchId" value="@Model.CreateBed.BranchId" />
+                <div class="col-6">
+                    <label class="form-label small mb-1">Ward</label>
+                    <select name="WardId" class="form-select form-select-sm" required>
+                        @foreach (var w in Model.Wards)
+                        {
+                            <option value="@w.Id">@w.Name (@w.Code)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Room (Optional)</label>
+                    <select name="RoomId" class="form-select form-select-sm">
+                        <option value="">Ward Bay</option>
+                        @foreach (var rm in Model.Rooms)
+                        {
+                            <option value="@rm.Id">@rm.RoomNumber</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Bed #</label>
+                    <input name="BedNumber" class="form-control form-control-sm" placeholder="B-01" required />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Category</label>
+                    <input name="BedCategory" value="General Bed" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small mb-1">Daily Rate</label>
+                    <input name="DailyRate" type="number" step="0.01" value="1000" class="form-control form-control-sm" required />
+                </div>
+                <div class="col-6 d-flex align-items-end justify-content-end">
+                    <button type="submit" class="btn btn-sm btn-primary">Create Bed</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small">Wards Summary (@Model.Wards.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Ward</th>
+                    <th>Category</th>
+                    <th>Total Capacity</th>
+                    <th>Configured Beds</th>
+                    <th>Available</th>
+                    <th>Occupied</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Wards.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">No wards configured yet.</td></tr>
+                }
+                else
+                {
+                    @foreach (var w in Model.Wards)
+                    {
+                        <tr class="small">
+                            <td><code>@w.Code</code></td>
+                            <td class="fw-semibold">@w.Name<div class="text-muted fw-normal">@w.BranchName</div></td>
+                            <td>@w.WardCategory</td>
+                            <td>@w.TotalCapacity</td>
+                            <td>@w.TotalBedsCount</td>
+                            <td><span class="badge bg-success">@w.AvailableBedsCount</span></td>
+                            <td><span class="badge bg-danger">@w.OccupiedBedsCount</span></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card hms-card">
+    <div class="card-header bg-white fw-semibold small">Live Bed Occupancy Matrix (@Model.Beds.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Bed #</th>
+                    <th>Ward / Room</th>
+                    <th>Category</th>
+                    <th>Daily Rate</th>
+                    <th>Status</th>
+                    <th class="text-end">Housekeeping / Maintenance</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Beds.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No beds configured.</td></tr>
+                }
+                else
+                {
+                    @foreach (var b in Model.Beds)
+                    {
+                        var badge = b.Status switch
+                        {
+                            BedStatus.Available => "bg-success",
+                            BedStatus.Occupied => "bg-danger",
+                            BedStatus.Cleaning => "bg-warning text-dark",
+                            BedStatus.Reserved => "bg-info text-dark",
+                            _ => "bg-secondary"
+                        };
+                        <tr class="small">
+                            <td class="fw-semibold"><code>@b.BedNumber</code></td>
+                            <td>@b.WardName @(b.RoomNumber is not null ? $"/ Room {b.RoomNumber}" : "")</td>
+                            <td>@b.BedCategory</td>
+                            <td>@b.DailyRate.ToString("N2")</td>
+                            <td><span class="badge @badge">@b.Status</span></td>
+                            <td class="text-end">
+                                @if (b.Status != BedStatus.Occupied)
+                                {
+                                    <form asp-action="UpdateBedStatus" method="post" class="d-inline-flex gap-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="bedId" value="@b.Id" />
+                                        <input type="hidden" name="hospitalId" value="@b.HospitalId" />
+                                        <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                            <option value="@BedStatus.Available" selected="@(b.Status == BedStatus.Available)">Available</option>
+                                            <option value="@BedStatus.Cleaning" selected="@(b.Status == BedStatus.Cleaning)">Cleaning</option>
+                                            <option value="@BedStatus.Maintenance" selected="@(b.Status == BedStatus.Maintenance)">Maintenance</option>
+                                            <option value="@BedStatus.Blocked" selected="@(b.Status == BedStatus.Blocked)">Blocked</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Update</button>
+                                    </form>
+                                }
+                                else if (b.CurrentAdmissionId.HasValue)
+                                {
+                                    <a asp-controller="Admissions" asp-action="Details" asp-route-id="@b.CurrentAdmissionId" class="btn btn-sm btn-outline-primary">View Admission</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

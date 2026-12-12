@@ -1,0 +1,93 @@
+@using HMS.Domain.Enums
+@model AdmissionListViewModel
+@{
+    ViewData["Title"] = "IPD Admissions";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Inpatient (IPD) Admissions</h1>
+        <p class="text-muted small mb-0">Live inpatient census, bed allocation/transfers, progress rounds, nursing MAR, and multi-clearance discharge.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Wards" asp-action="Index" class="btn btn-sm btn-outline-secondary">Wards &amp; Beds</a>
+        <a asp-action="Create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>New IPD Admission</a>
+    </div>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm">
+                <option value="">All Hospitals</option>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Query.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Ward</label>
+            <select name="WardId" class="form-select form-select-sm">
+                <option value="">All Wards</option>
+                @foreach (var w in Model.Wards)
+                {
+                    <option value="@w.Id" selected="@(Model.Query.WardId == w.Id)">@w.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Status</label>
+            <select name="Status" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<AdmissionStatus>()">
+                <option value="">All</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-1">
+            <input name="Search" value="@Model.Query.Search" placeholder="Admission # / Patient / Diagnosis..." class="form-control form-control-sm" />
+            <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        </div>
+    </div>
+</form>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Admission #</th>
+                    <th>Patient</th>
+                    <th>Doctor / Dept</th>
+                    <th>Ward / Bed</th>
+                    <th>Diagnosis</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Result.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No admissions found.</td></tr>
+                }
+                else
+                {
+                    @foreach (var a in Model.Result.Items)
+                    {
+                        <tr class="small">
+                            <td><code>@a.AdmissionNumber</code><div class="text-muted">@a.AdmissionDateUtc.ToString("dd MMM yyyy HH:mm")</div></td>
+                            <td class="fw-semibold">@a.PatientName<div class="text-muted fw-normal">@a.PatientRegistrationNumber</div></td>
+                            <td>Dr. @a.DoctorName<div class="text-muted">@a.DepartmentName</div></td>
+                            <td>@(a.CurrentWardName is not null ? $"{a.CurrentWardName} / {a.CurrentBedNumber}" : "Unassigned")</td>
+                            <td>@a.AdmittingDiagnosis</td>
+                            <td><span class="badge bg-primary">@a.Status</span></td>
+                            <td class="text-end">
+                                <a asp-controller="Nursing" asp-action="Index" asp-route-admissionId="@a.Id" class="btn btn-sm btn-outline-success">Nursing</a>
+                                <a asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Manage</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

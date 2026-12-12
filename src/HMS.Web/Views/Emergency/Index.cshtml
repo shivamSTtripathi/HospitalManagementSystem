@@ -1,0 +1,97 @@
+@using HMS.Domain.Enums
+@model EmergencyBoardViewModel
+@{
+    ViewData["Title"] = "Emergency Triage Board";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Emergency Department &amp; Triage Queue</h1>
+        <p class="text-muted small mb-0">Acuity-prioritized triage board (Resuscitation Red &rarr; Non-Urgent Blue) with direct IPD escalation.</p>
+    </div>
+</div>
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small text-danger"><i class="bi bi-ambulance me-1"></i>Quick Emergency Arrival Registration</div>
+    <form asp-action="Register" method="post" class="card-body row g-2">
+        @Html.AntiForgeryToken()
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm" required>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.Register.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Branch</label>
+            <select name="BranchId" class="form-select form-select-sm" required>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id" selected="@(Model.Register.BranchId == b.Id)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Patient Name</label>
+            <input name="PatientName" class="form-control form-control-sm" placeholder="Walk-in / Trauma patient" required />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Triage Priority</label>
+            <select name="TriageCategory" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<TriageLevel>()"></select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Chief Complaint</label>
+            <input name="ChiefComplaint" class="form-control form-control-sm" placeholder="Acute chest pain / Trauma..." required />
+        </div>
+        <div class="col-md-1 d-flex align-items-end">
+            <button type="submit" class="btn btn-sm btn-danger w-100">Register</button>
+        </div>
+    </form>
+</div>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Emergency #</th>
+                    <th>Triage Priority</th>
+                    <th>Patient</th>
+                    <th>Chief Complaint</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Result.Items.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No emergency cases registered.</td></tr>
+                }
+                else
+                {
+                    @foreach (var ec in Model.Result.Items)
+                    {
+                        var triageBadge = ec.TriageCategory switch
+                        {
+                            TriageLevel.ResuscitationRed => "bg-danger",
+                            TriageLevel.EmergentOrange => "bg-warning text-dark",
+                            TriageLevel.UrgentYellow => "bg-info text-dark",
+                            TriageLevel.LessUrgentGreen => "bg-success",
+                            _ => "bg-secondary"
+                        };
+                        <tr class="small">
+                            <td><code>@ec.EmergencyNumber</code><div class="text-muted">@ec.ArrivalDateTimeUtc.ToString("dd MMM HH:mm")</div></td>
+                            <td><span class="badge @triageBadge">@ec.TriageCategory</span></td>
+                            <td class="fw-semibold">@ec.PatientName</td>
+                            <td>@ec.ChiefComplaint</td>
+                            <td><span class="badge bg-primary">@ec.Status</span></td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@ec.Id" class="btn btn-sm btn-outline-primary">Open Triage</a></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

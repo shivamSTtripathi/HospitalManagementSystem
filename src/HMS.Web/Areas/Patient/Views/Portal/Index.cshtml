@@ -1,0 +1,78 @@
+@using HMS.Application.DTOs
+@model PatientPortalSummaryDto
+@{
+    ViewData["Title"] = "My Health Portal";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Patient Health Portal: @Model.FullName</h1>
+        <p class="text-muted small mb-0">MRN: <code>@Model.RegistrationNumber</code> &middot; Blood Group: @Model.BloodGroup &middot; Mobile: @Model.ContactNumber</p>
+    </div>
+    <a asp-area="Patient" asp-controller="Dashboard" asp-action="Index" class="btn btn-sm btn-outline-secondary">Dashboard</a>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card hms-card h-100"><div class="card-header bg-white fw-semibold small">My Appointments (@Model.Appointments.Count)</div>
+            <table class="table table-sm mb-0"><thead class="table-light"><tr><th>Appt #</th><th>Doctor</th><th>Date</th><th>Status</th></tr></thead><tbody>
+                @foreach (var a in Model.Appointments) { <tr class="small"><td><code>@a.AppointmentNumber</code></td><td>Dr. @a.DoctorName</td><td>@a.AppointmentDate @a.StartTime</td><td>@a.Status</td></tr> }
+            </tbody></table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card hms-card h-100"><div class="card-header bg-white fw-semibold small">My Invoices &amp; Balances (@Model.Invoices.Count)</div>
+            <table class="table table-sm mb-0"><thead class="table-light"><tr><th>Invoice #</th><th>Total</th><th>Paid</th><th>Due</th><th>Status</th></tr></thead><tbody>
+                @foreach (var i in Model.Invoices) { <tr class="small"><td><code>@i.InvoiceNumber</code></td><td>@i.TotalAmount:N2</td><td>@i.PaidAmount:N2</td><td>@i.BalanceDue:N2</td><td>@i.Status</td></tr> }
+            </tbody></table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card hms-card h-100"><div class="card-header bg-white fw-semibold small">My Prescriptions (@Model.Prescriptions.Count)</div>
+            <div class="list-group list-group-flush small">
+                @foreach (var rx in Model.Prescriptions) { <div class="list-group-item"><code>@rx.PrescriptionNumber</code> &middot; Dr. @rx.DoctorName &middot; @rx.Items.Count item(s) (@rx.Status)</div> }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card hms-card h-100"><div class="card-header bg-white fw-semibold small">My Approved Diagnostic Reports</div>
+            <div class="list-group list-group-flush small">
+                @foreach (var l in Model.LabOrders) { <div class="list-group-item"><strong>Lab <code>@l.OrderNumber</code>:</strong> @l.Items.Count approved assay(s)</div> }
+                @foreach (var r in Model.RadiologyOrders.Where(x => x.Report != null)) { <div class="list-group-item"><strong>Radiology <code>@r.OrderNumber</code>:</strong> @r.Report!.Impression</div> }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card hms-card h-100"><div class="card-header bg-white fw-semibold small">My Telemedicine Sessions (@Model.TelemedicineSessions.Count)</div>
+            <div class="list-group list-group-flush small">
+                @foreach (var s in Model.TelemedicineSessions)
+                {
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div><code>@s.SessionNumber</code> &middot; Dr. @s.DoctorName &middot; @s.Status</div>
+                        @if (!s.PatientConsentRecorded)
+                        {
+                            <form asp-action="RecordConsent" method="post">@Html.AntiForgeryToken()<input type="hidden" name="sessionId" value="@s.Id" /><button class="btn btn-sm btn-outline-success">Consent Call</button></form>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card hms-card h-100"><div class="card-header bg-white fw-semibold small">Submit Care Feedback</div>
+            <form asp-action="SubmitFeedback" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <div class="col-4"><select name="Rating" class="form-select form-select-sm"><option value="5">5 - Excellent</option><option value="4">4 - Good</option><option value="3">3 - Average</option></select></div>
+                <div class="col-8"><input name="Category" value="Care Quality" class="form-control form-control-sm" required /></div>
+                <div class="col-12"><textarea name="Comments" rows="2" class="form-control form-control-sm" placeholder="Share your hospital experience..." required></textarea></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Submit Feedback</button></div>
+            </form>
+        </div>
+    </div>
+</div>

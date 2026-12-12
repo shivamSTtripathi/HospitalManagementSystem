@@ -1,0 +1,120 @@
+@using HMS.Domain.Enums
+@model BillingInvoiceDetailsViewModel
+@{
+    var inv = Model.Invoice;
+    ViewData["Title"] = $"Invoice {inv.InvoiceNumber}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Invoice <code>@inv.InvoiceNumber</code> <span class="badge bg-primary ms-2">@inv.Status</span></h1>
+        <p class="text-muted small mb-0">Patient: <strong>@inv.PatientName</strong> (@inv.PatientRegistrationNumber) &middot; @inv.BranchName &middot; Category: @inv.Category</p>
+    </div>
+    <a asp-action="Index" asp-route-hospitalId="@inv.HospitalId" class="btn btn-sm btn-outline-secondary">Back to Billing</a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">SubTotal</div><div class="h5 fw-bold mb-0">@inv.SubTotal.ToString("N2")</div></div></div></div>
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Discount</div><div class="h5 fw-bold mb-0 text-info">-@inv.DiscountAmount.ToString("N2")</div></div></div></div>
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Tax</div><div class="h5 fw-bold mb-0">@inv.TaxAmount.ToString("N2")</div></div></div></div>
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Total / Paid</div><div class="h5 fw-bold mb-0">@inv.TotalAmount.ToString("N2") / <span class="text-success">@inv.PaidAmount.ToString("N2")</span></div></div></div></div>
+    <div class="col-12 col-md"><div class="card hms-card border-danger"><div class="card-body py-2"><div class="text-danger small">Balance Due</div><div class="h5 fw-bold mb-0 text-danger">@inv.BalanceDue.ToString("N2")</div></div></div></div>
+</div>
+
+@if (inv.Status == InvoiceStatus.Draft)
+{
+    <div class="card hms-card mb-3">
+        <div class="card-header bg-white fw-semibold small">Draft Invoice Approvals</div>
+        <div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between">
+            <form asp-action="ApplyDiscount" asp-route-id="@inv.Id" method="post" class="d-flex gap-2 align-items-center">
+                @Html.AntiForgeryToken()
+                <input name="DiscountAmount" type="number" step="0.01" min="0" max="@inv.SubTotal" value="@inv.DiscountAmount" class="form-control form-control-sm" style="width: 120px;" />
+                <input name="Reason" placeholder="Discount approval reason..." class="form-control form-control-sm" style="width: 240px;" required />
+                <button type="submit" class="btn btn-sm btn-outline-info">Approve Discount</button>
+            </form>
+            <div class="d-flex gap-2">
+                <form asp-action="ApproveInvoice" asp-route-id="@inv.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-success">Approve &amp; Post to Ledger</button>
+                </form>
+                <form asp-action="CancelInvoice" asp-route-id="@inv.Id" method="post" class="d-flex gap-1">
+                    @Html.AntiForgeryToken()
+                    <input name="Reason" value="Cancelled before finalization" class="form-control form-control-sm" style="width: 180px;" required />
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+else if (inv.Status is InvoiceStatus.Approved or InvoiceStatus.PartiallyPaid or InvoiceStatus.Paid)
+{
+    <div class="row g-3 mb-3">
+        @if (inv.BalanceDue > 0m)
+        {
+            <div class="col-md-6">
+                <div class="card hms-card h-100">
+                    <div class="card-header bg-white fw-semibold small">Record Payment / Apply Deposit</div>
+                    <form asp-action="RecordPayment" asp-route-id="@inv.Id" method="post" class="card-body row g-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-4">
+                            <label class="form-label small mb-1">Method</label>
+                            <select name="PaymentMethod" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<PaymentMethod>()"></select>
+                        </div>
+                        <div class="col-md-4"><label class="form-label small mb-1">Amount</label><input name="Amount" type="number" step="0.01" max="@inv.BalanceDue" value="@inv.BalanceDue" class="form-control form-control-sm" required /></div>
+                        <div class="col-md-4"><label class="form-label small mb-1">Ref #</label><input name="ReferenceNumber" class="form-control form-control-sm" /></div>
+                        @if (Model.AvailableDeposits.Count > 0)
+                        {
+                            <div class="col-12">
+                                <label class="form-label small mb-1">Deposit Wallet (Required if AdvanceDeposit)</label>
+                                <select name="PatientDepositId" class="form-select form-select-sm">
+                                    <option value="">None</option>
+                                    @foreach (var d in Model.AvailableDeposits)
+                                    {
+                                        <option value="@d.Id">@d.DepositNumber (Avail: @d.RemainingBalance.ToString("N2"))</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                        <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Record Receipt</button></div>
+                    </form>
+                </div>
+            </div>
+        }
+        @if (inv.PaidAmount - inv.RefundedAmount > 0m)
+        {
+            <div class="col-md-6">
+                <div class="card hms-card h-100 border-danger">
+                    <div class="card-header bg-white text-danger fw-semibold small">Approve Patient Refund</div>
+                    <form asp-action="ProcessRefund" asp-route-id="@inv.Id" method="post" class="card-body row g-2">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-4"><label class="form-label small mb-1">Refund Amt</label><input name="Amount" type="number" step="0.01" max="@(inv.PaidAmount - inv.RefundedAmount)" value="@(inv.PaidAmount - inv.RefundedAmount)" class="form-control form-control-sm" required /></div>
+                        <div class="col-md-4">
+                            <label class="form-label small mb-1">Mode</label>
+                            <select name="PaymentMethod" class="form-select form-select-sm"><option value="4">Bank Transfer</option><option value="1">Cash</option></select>
+                        </div>
+                        <div class="col-md-4"><label class="form-label small mb-1">Ref #</label><input name="ReferenceNumber" class="form-control form-control-sm" /></div>
+                        <div class="col-12"><input name="Reason" class="form-control form-control-sm" placeholder="Mandatory refund authorization reason..." required /></div>
+                        <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-danger">Approve &amp; Issue Refund</button></div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-md-7">
+        <div class="card hms-card"><div class="card-header bg-white fw-semibold small">Charge Line Items</div>
+            <table class="table table-sm mb-0"><thead class="table-light"><tr><th>Code</th><th>Description</th><th>Qty</th><th>Unit</th><th>Tax</th><th>Total</th></tr></thead><tbody>
+                @foreach (var item in inv.Items) { <tr class="small"><td><code>@item.ServiceCode</code></td><td>@item.Description</td><td>@item.Quantity</td><td>@item.UnitPrice:N2</td><td>@item.TaxAmount:N2</td><td class="fw-semibold">@item.LineTotal:N2</td></tr> }
+            </tbody></table>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card hms-card"><div class="card-header bg-white fw-semibold small">Receipts &amp; Refunds (@inv.Payments.Count)</div>
+            <table class="table table-sm mb-0"><thead class="table-light"><tr><th>Receipt #</th><th>Type</th><th>Mode</th><th>Amount</th></tr></thead><tbody>
+                @foreach (var p in inv.Payments) { <tr class="small"><td><code>@p.ReceiptNumber</code></td><td>@p.TransactionType</td><td>@p.PaymentMethod</td><td class="fw-semibold @(p.TransactionType == PaymentTransactionType.Refund ? "text-danger" : "text-success")">@p.Amount.ToString("N2")</td></tr> }
+            </tbody></table>
+        </div>
+    </div>
+</div>

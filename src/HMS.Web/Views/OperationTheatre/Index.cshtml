@@ -1,0 +1,124 @@
+@using HMS.Domain.Enums
+@model OtIndexViewModel
+@{
+    ViewData["Title"] = "Operation Theatre & Surgeries";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Operation Theatre (OT) &amp; Surgical Scheduling</h1>
+        <p class="text-muted small mb-0">Manage OT suites, prevent slot conflicts, enforce pre-op checklists &amp; signed surgical consent, and document operative notes.</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-4">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Register Operating Theatre</div>
+            <form asp-action="CreateTheatre" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.HospitalId" />
+                <div class="col-12">
+                    <label class="form-label small mb-1">Branch</label>
+                    <select name="BranchId" class="form-select form-select-sm" required>
+                        @foreach (var b in Model.Branches) { <option value="@b.Id" selected="@(Model.BranchId == b.Id)">@b.Name</option> }
+                    </select>
+                </div>
+                <div class="col-4"><label class="form-label small mb-1">Code</label><input name="Code" class="form-control form-control-sm" placeholder="OT-01" required /></div>
+                <div class="col-8"><label class="form-label small mb-1">Theatre Name</label><input name="Name" class="form-control form-control-sm" placeholder="Modular Cardiac OT-1" required /></div>
+                <div class="col-12"><label class="form-label small mb-1">Specialty Type</label><input name="TheatreType" value="General Surgery" class="form-control form-control-sm" required /></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Add OT Suite</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card hms-card h-100">
+            <div class="card-header bg-white fw-semibold small">Schedule Surgery</div>
+            <form asp-action="ScheduleSurgery" method="post" class="card-body row g-2">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HospitalId" value="@Model.HospitalId" />
+                <input type="hidden" name="BranchId" value="@Model.BranchId" />
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Operating Theatre</label>
+                    <select name="OperatingTheatreId" class="form-select form-select-sm" required>
+                        <option value="">Select OT...</option>
+                        @foreach (var t in Model.Theatres) { <option value="@t.Id">@t.Code - @t.Name (@t.Status)</option> }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Patient</label>
+                    <select name="PatientId" class="form-select form-select-sm" required>
+                        <option value="">Select Patient...</option>
+                        @foreach (var p in Model.Patients) { <option value="@p.Id">@p.FullName (@p.RegistrationNumber)</option> }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">Lead Surgeon</label>
+                    <select name="LeadSurgeonDoctorId" class="form-select form-select-sm" required>
+                        <option value="">Select Surgeon...</option>
+                        @foreach (var d in Model.Doctors) { <option value="@d.Id">Dr. @d.FullName</option> }
+                    </select>
+                </div>
+                <div class="col-md-4"><label class="form-label small mb-1">Procedure Name</label><input name="ProcedureName" class="form-control form-control-sm" placeholder="Laparoscopic Cholecystectomy" required /></div>
+                <div class="col-md-3"><label class="form-label small mb-1">Start (UTC)</label><input name="ScheduledStartUtc" type="datetime-local" value="@DateTime.UtcNow.AddHours(2).ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required /></div>
+                <div class="col-md-3"><label class="form-label small mb-1">End (UTC)</label><input name="ScheduledEndUtc" type="datetime-local" value="@DateTime.UtcNow.AddHours(4).ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required /></div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">Priority</label>
+                    <select name="Priority" class="form-select form-select-sm"><option>Elective</option><option>Emergency</option></select>
+                </div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-success">Schedule Surgery</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card hms-card">
+    <div class="card-header bg-white fw-semibold small">Surgical Schedule (@Model.Surgeries.Count)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th>Surgery #</th><th>OT / Procedure</th><th>Patient / Surgeon</th><th>Checklist &amp; Consent</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.Surgeries)
+                {
+                    <tr class="small">
+                        <td><code>@s.SurgeryNumber</code><div class="text-muted">@s.ScheduledStartUtc.ToString("dd MMM HH:mm") UTC</div></td>
+                        <td class="fw-semibold">@s.ProcedureName<div class="text-muted fw-normal">@s.OperatingTheatreName &middot; @s.Priority</div></td>
+                        <td>@s.PatientName<div class="text-muted">Dr. @s.SurgeonName</div></td>
+                        <td>
+                            <span class="badge @(s.PreOpChecklistCompleted ? "bg-success" : "bg-secondary")">Checklist</span>
+                            <span class="badge @(s.ConsentSigned ? "bg-success" : "bg-secondary")">Consent</span>
+                        </td>
+                        <td><span class="badge bg-primary">@s.Status</span></td>
+                        <td>
+                            @if (s.Status == SurgeryStatus.Scheduled)
+                            {
+                                <form asp-action="CompletePreOp" method="post" class="d-flex gap-1">
+                                    @Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" /><input type="hidden" name="hospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" />
+                                    <input type="hidden" name="PreOpChecklistCompleted" value="true" /><input type="hidden" name="ConsentSigned" value="true" />
+                                    <input name="AnesthesiaType" value="General" class="form-control form-control-sm" style="width:90px" />
+                                    <button class="btn btn-sm btn-outline-info">Verify Pre-Op</button>
+                                </form>
+                            }
+                            else if (s.Status == SurgeryStatus.PreOpChecklistDone)
+                            {
+                                <form asp-action="StartSurgery" method="post">
+                                    @Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" /><input type="hidden" name="hospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" />
+                                    <button class="btn btn-sm btn-warning">Start OT</button>
+                                </form>
+                            }
+                            else if (s.Status == SurgeryStatus.InProgress)
+                            {
+                                <form asp-action="CompleteSurgery" method="post" class="d-flex gap-1">
+                                    @Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" /><input type="hidden" name="hospitalId" value="@Model.HospitalId" /><input type="hidden" name="branchId" value="@Model.BranchId" />
+                                    <input name="OperativeFindings" value="Procedure completed uneventfully" class="form-control form-control-sm" style="width:160px" required />
+                                    <button class="btn btn-sm btn-success">Complete OT</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

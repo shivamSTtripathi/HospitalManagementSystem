@@ -110,11 +110,7 @@ public sealed class UserManagementService : IUserManagementService
     {
         var user = await _dbContext.Users
             .AsNoTracking()
-            .Include(u => u.UserRoles).ThenInclude(ur => ur.Role).ThenInclude(r => r.RolePermissions)
-            .Include(u => u.UserPermissions).ThenInclude(up => up.Permission)
             .Include(u => u.HospitalAssignments)
-            .Include(u => u.BranchAssignments)
-            .Include(u => u.DepartmentAssignments)
             .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
 
         if (user is null)
@@ -127,23 +123,49 @@ public sealed class UserManagementService : IUserManagementService
 
         var effectivePermissions = await _permissionEvaluator.GetEffectivePermissionsAsync(user.Id, primaryHospitalId, cancellationToken);
 
-        var roles = user.UserRoles
-            .Where(ur => !ur.Role.IsDeleted)
-            .Select(ur => new RoleSummaryDto(
+        var roleRows = await _dbContext.UserRoles
+            .AsNoTracking()
+            .Where(ur => ur.UserId == user.Id && !ur.Role.IsDeleted)
+            .Select(ur => new
+            {
                 ur.Role.Id,
-                ur.Role.Name ?? string.Empty,
+                Name = ur.Role.Name ?? string.Empty,
                 ur.Role.Description,
                 ur.Role.Category,
                 ur.Role.IsSystemRole,
                 ur.Role.IsPlatformRole,
-                ur.Role.HospitalId,
-                ur.Role.RolePermissions.Count,
+                ur.Role.HospitalId
+            })
+            .ToListAsync(cancellationToken);
+
+        var roleIds = roleRows.Select(r => r.Id).ToList();
+        var permCounts = roleIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await _dbContext.RolePermissions
+                .AsNoTracking()
+                .Where(rp => roleIds.Contains(rp.RoleId))
+                .GroupBy(rp => rp.RoleId)
+                .Select(g => new { RoleId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.RoleId, x => x.Count, cancellationToken);
+
+        var roles = roleRows
+            .Select(r => new RoleSummaryDto(
+                r.Id,
+                r.Name,
+                r.Description,
+                r.Category,
+                r.IsSystemRole,
+                r.IsPlatformRole,
+                r.HospitalId,
+                permCounts.GetValueOrDefault(r.Id),
                 0))
             .OrderBy(r => r.Name)
             .ToList();
 
-        var explicitPerms = user.UserPermissions
-            .Where(up => !up.Permission.IsDeleted)
+        var explicitPerms = await _dbContext.UserPermissions
+            .AsNoTracking()
+            .Where(up => up.UserId == user.Id && !up.Permission.IsDeleted)
+            .OrderBy(up => up.Permission.Code)
             .Select(up => new UserPermissionOverrideDto(
                 up.PermissionId,
                 up.Permission.Code,
@@ -152,23 +174,24 @@ public sealed class UserManagementService : IUserManagementService
                 up.HospitalId,
                 up.Reason,
                 up.ExpiresAtUtc))
-            .OrderBy(p => p.PermissionCode)
-            .ToList();
+            .ToListAsync(cancellationToken);
 
         var hospitals = user.HospitalAssignments
             .Where(h => h.IsActive)
             .Select(h => new UserHospitalScopeDto(h.HospitalId, h.HospitalCode, h.HospitalName, h.IsPrimary, h.IsActive))
             .ToList();
 
-        var branches = user.BranchAssignments
-            .Where(b => b.IsActive)
+        var branches = await _dbContext.UserBranchAssignments
+            .AsNoTracking()
+            .Where(b => b.UserId == user.Id && b.IsActive)
             .Select(b => new UserBranchScopeDto(b.HospitalId, b.BranchId, b.BranchCode, b.BranchName, b.IsPrimary, b.IsActive))
-            .ToList();
+            .ToListAsync(cancellationToken);
 
-        var departments = user.DepartmentAssignments
-            .Where(d => d.IsActive)
+        var departments = await _dbContext.UserDepartmentAssignments
+            .AsNoTracking()
+            .Where(d => d.UserId == user.Id && d.IsActive)
             .Select(d => new UserDepartmentScopeDto(d.HospitalId, d.BranchId, d.DepartmentId, d.DepartmentCode, d.DepartmentName, d.IsPrimary, d.IsActive))
-            .ToList();
+            .ToListAsync(cancellationToken);
 
         return new UserDetailDto(
             user.Id,

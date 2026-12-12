@@ -40,7 +40,16 @@ public static class PermissionCatalog
         new("DOCTORS", "Doctor Directory", 20, "Doctor registration, specialization, and department mapping"),
         new("STAFF", "Staff Directory", 21, "Hospital staff registration and user linking"),
         new("MASTERDATA", "Master Data", 22, "Configurable reference categories and lookup values"),
-        new("OPD", "OPD, Queue & Consultations", 23, "OPD registration, daily queue tokens, and outpatient clinical consultations")
+        new("OPD", "OPD, Queue & Consultations", 23, "OPD registration, daily queue tokens, and outpatient clinical consultations"),
+        new("WARDS_BEDS", "Wards, Rooms & Beds", 24, "Ward configuration, rooms, bed inventory, and occupancy isolation"),
+        new("IPD", "Inpatient & Nursing", 25, "IPD admissions, bed allocation/transfers, nursing MAR/vitals, and discharge clearance"),
+        new("EMERGENCY", "Emergency & Triage", 26, "Emergency department registration, triage scoring, stabilization, and IPD conversion"),
+        new("ACCOUNTS", "Accounts & Finance", 27, "Chart of accounts, balanced double-entry journal postings, and financial statements"),
+        new("OPERATION_THEATRE", "Operation Theatre (OT)", 28, "OT suites, surgical scheduling, pre-op checklists, and anesthesia/operative notes"),
+        new("BLOOD_BANK", "Blood Bank", 29, "Donor registry, screening, bag inventory, cross-matching, and transfusions"),
+        new("AMBULANCE", "Ambulance & Transport", 30, "Fleet management, dispatch, and patient transport trips"),
+        new("FACILITY", "Facility & Maintenance", 31, "Equipment assets, preventive maintenance, repair tickets, and biomedical waste"),
+        new("TELEMEDICINE", "Telemedicine & Portal", 32, "Virtual care sessions, video adapter links, and patient self-service portal")
     ];
 
     public static readonly IReadOnlyList<PermissionDefinition> All =
@@ -163,6 +172,8 @@ public static class PermissionCatalog
         new("ClinicalRecords.Record.Edit", "CLINICAL", "ClinicalRecords", "Record", "Edit", "Edit unsigned clinical drafts"),
         new("ClinicalRecords.Record.Sign", "CLINICAL", "ClinicalRecords", "Record", "Sign", "Sign and lock clinical records"),
         new("ClinicalRecords.Record.Amend", "CLINICAL", "ClinicalRecords", "Record", "Amend", "Create audited clinical record amendments"),
+        new("ClinicalRecords.Allergy.View", "CLINICAL", "ClinicalRecords", "Allergy", "View", "View documented patient allergies"),
+        new("ClinicalRecords.Allergy.Manage", "CLINICAL", "ClinicalRecords", "Allergy", "Manage", "Record and deactivate patient allergies"),
         new("ClinicalRecords.EmergencyAccess.Use", "CLINICAL", "ClinicalRecords", "EmergencyAccess", "Use", "Invoke audited break-glass emergency clinical access"),
 
         // Prescriptions
@@ -173,26 +184,35 @@ public static class PermissionCatalog
         new("Prescriptions.Prescription.Dispense", "PRESCRIPTIONS", "Prescriptions", "Prescription", "Dispense", "Dispense prescriptions"),
 
         // Laboratory
+        new("Laboratory.TestMaster.View", "LABORATORY", "Laboratory", "TestMaster", "View", "View lab test catalog and profiles"),
+        new("Laboratory.TestMaster.Manage", "LABORATORY", "Laboratory", "TestMaster", "Manage", "Configure lab tests, profiles, and reference bounds"),
         new("Laboratory.Order.View", "LABORATORY", "Laboratory", "Order", "View", "View laboratory orders and results"),
         new("Laboratory.Order.Create", "LABORATORY", "Laboratory", "Order", "Create", "Order laboratory tests"),
         new("Laboratory.Sample.Collect", "LABORATORY", "Laboratory", "Sample", "Collect", "Collect and label laboratory samples"),
         new("Laboratory.Result.Process", "LABORATORY", "Laboratory", "Result", "Process", "Process samples and enter results"),
         new("Laboratory.Result.Verify", "LABORATORY", "Laboratory", "Result", "Verify", "Verify entered lab results"),
         new("Laboratory.Result.Approve", "LABORATORY", "Laboratory", "Result", "Approve", "Approve and publish lab reports"),
+        new("Laboratory.CriticalAlert.Acknowledge", "LABORATORY", "Laboratory", "CriticalAlert", "Acknowledge", "Acknowledge critical laboratory alerts"),
         new("Laboratory.Report.Print", "LABORATORY", "Laboratory", "Report", "Print", "Print laboratory reports"),
 
         // Radiology
+        new("Radiology.Service.View", "RADIOLOGY", "Radiology", "Service", "View", "View imaging modalities and procedure catalog"),
+        new("Radiology.Service.Manage", "RADIOLOGY", "Radiology", "Service", "Manage", "Configure radiology procedures and modalities"),
         new("Radiology.Order.View", "RADIOLOGY", "Radiology", "Order", "View", "View imaging orders and reports"),
         new("Radiology.Order.Create", "RADIOLOGY", "Radiology", "Order", "Create", "Order radiology imaging"),
+        new("Radiology.Order.Schedule", "RADIOLOGY", "Radiology", "Order", "Schedule", "Schedule and execute radiology imaging studies"),
         new("Radiology.Report.Create", "RADIOLOGY", "Radiology", "Report", "Create", "Draft radiology reports"),
+        new("Radiology.Report.Verify", "RADIOLOGY", "Radiology", "Report", "Verify", "Verify radiology diagnostic findings"),
         new("Radiology.Report.Approve", "RADIOLOGY", "Radiology", "Report", "Approve", "Approve radiology reports"),
 
         // Pharmacy
         new("Pharmacy.Medicine.View", "PHARMACY", "Pharmacy", "Medicine", "View", "View medicine catalog and batches"),
         new("Pharmacy.Medicine.Create", "PHARMACY", "Pharmacy", "Medicine", "Create", "Add medicines to catalog"),
         new("Pharmacy.Medicine.Edit", "PHARMACY", "Pharmacy", "Medicine", "Edit", "Edit medicine catalog entries"),
-        new("Pharmacy.Stock.Manage", "PHARMACY", "Pharmacy", "Stock", "Manage", "Manage pharmacy stock and adjustments"),
-        new("Pharmacy.Prescription.Dispense", "PHARMACY", "Pharmacy", "Prescription", "Dispense", "Dispense pharmacy items"),
+        new("Pharmacy.Stock.Manage", "PHARMACY", "Pharmacy", "Stock", "Manage", "Receive batches and manage pharmacy stock"),
+        new("Pharmacy.Prescription.Dispense", "PHARMACY", "Pharmacy", "Prescription", "Dispense", "Dispense prescription items via FEFO/FIFO"),
+        new("Pharmacy.Sale.Create", "PHARMACY", "Pharmacy", "Sale", "Create", "Process OTC pharmacy sales"),
+        new("Pharmacy.Return.Process", "PHARMACY", "Pharmacy", "Return", "Process", "Process pharmacy patient returns and restock"),
 
         // Billing
         new("Billing.Invoice.View", "BILLING", "Billing", "Invoice", "View", "View hospital invoices"),
@@ -205,8 +225,10 @@ public static class PermissionCatalog
         new("Billing.Refund.Approve", "BILLING", "Billing", "Refund", "Approve", "Approve patient refunds"),
         new("Billing.Discount.Approve", "BILLING", "Billing", "Discount", "Approve", "Approve billing discounts"),
         new("Billing.Invoice.Print", "BILLING", "Billing", "Invoice", "Print", "Print invoices and receipts"),
+        new("Billing.Tax.Manage", "BILLING", "Billing", "Tax", "Manage", "Configure tax rates and billing packages"),
 
         // Insurance
+        new("Insurance.Provider.Manage", "INSURANCE", "Insurance", "Provider", "Manage", "Configure insurance carriers, TPAs, and patient policies"),
         new("Insurance.Claim.View", "INSURANCE", "Insurance", "Claim", "View", "View insurance policies and claims"),
         new("Insurance.Claim.Create", "INSURANCE", "Insurance", "Claim", "Create", "Submit insurance pre-auth and claims"),
         new("Insurance.Claim.Approve", "INSURANCE", "Insurance", "Claim", "Approve", "Approve claim settlements"),
@@ -216,7 +238,10 @@ public static class PermissionCatalog
         new("Inventory.Item.View", "INVENTORY", "Inventory", "Item", "View", "View inventory catalog and stock"),
         new("Inventory.Item.Create", "INVENTORY", "Inventory", "Item", "Create", "Create inventory items and requisitions"),
         new("Inventory.Item.Edit", "INVENTORY", "Inventory", "Item", "Edit", "Update inventory items and receipts"),
+        new("Inventory.Supplier.Manage", "INVENTORY", "Inventory", "Supplier", "Manage", "Configure approved hospital suppliers"),
+        new("Inventory.Requisition.Approve", "INVENTORY", "Inventory", "Requisition", "Approve", "Approve or reject department stock requisitions"),
         new("Inventory.PurchaseOrder.Approve", "INVENTORY", "Inventory", "PurchaseOrder", "Approve", "Approve purchase orders"),
+        new("Inventory.Stock.Adjust", "INVENTORY", "Inventory", "Stock", "Adjust", "Issue stock, adjust balances, and post movements"),
 
         // HR
         new("HR.Employee.View", "HR", "HR", "Employee", "View", "View employee records"),
@@ -231,6 +256,65 @@ public static class PermissionCatalog
         new("Reports.Financial.View", "REPORTS", "Reports", "Financial", "View", "View financial reports"),
         new("Reports.Administrative.View", "REPORTS", "Reports", "Administrative", "View", "View administrative and compliance reports"),
         new("Reports.Report.Export", "REPORTS", "Reports", "Report", "Export", "Export reports to Excel/PDF"),
-        new("Reports.Report.Print", "REPORTS", "Reports", "Report", "Print", "Print reports")
+        new("Reports.Report.Print", "REPORTS", "Reports", "Report", "Print", "Print reports"),
+
+        // Wards, Rooms & Beds
+        new("Wards.Ward.View", "WARDS_BEDS", "Wards", "Ward", "View", "View hospital wards and rooms"),
+        new("Wards.Ward.Manage", "WARDS_BEDS", "Wards", "Ward", "Manage", "Create, edit, and configure wards and rooms"),
+        new("Beds.Bed.View", "WARDS_BEDS", "Beds", "Bed", "View", "View bed inventory and real-time occupancy"),
+        new("Beds.Bed.Manage", "WARDS_BEDS", "Beds", "Bed", "Manage", "Configure beds and cleaning/maintenance statuses"),
+        new("Beds.Bed.Allocate", "WARDS_BEDS", "Beds", "Bed", "Allocate", "Allocate or transfer inpatient beds"),
+
+        // IPD Admissions, Discharge & Nursing
+        new("IPD.Admission.View", "IPD", "IPD", "Admission", "View", "View inpatient admissions and census"),
+        new("IPD.Admission.Create", "IPD", "IPD", "Admission", "Create", "Register inpatient admission requests"),
+        new("IPD.Admission.Approve", "IPD", "IPD", "Admission", "Approve", "Approve requested inpatient admissions"),
+        new("IPD.Admission.Transfer", "IPD", "IPD", "Admission", "Transfer", "Execute inpatient bed and ward transfers"),
+        new("IPD.Admission.Discharge", "IPD", "IPD", "Admission", "Discharge", "Plan and finalize inpatient discharge summaries"),
+        new("IPD.DischargeClearance.Doctor", "IPD", "IPD", "DischargeClearance", "Doctor", "Grant physician discharge clearance"),
+        new("IPD.DischargeClearance.Nursing", "IPD", "IPD", "DischargeClearance", "Nursing", "Grant nursing discharge clearance"),
+        new("IPD.DischargeClearance.Pharmacy", "IPD", "IPD", "DischargeClearance", "Pharmacy", "Grant pharmacy discharge clearance"),
+        new("IPD.DischargeClearance.Billing", "IPD", "IPD", "DischargeClearance", "Billing", "Grant billing discharge clearance"),
+        new("Nursing.Care.View", "IPD", "Nursing", "Care", "View", "View inpatient nursing notes, vitals, and assignments"),
+        new("Nursing.Care.Record", "IPD", "Nursing", "Care", "Record", "Record nursing vitals, I/O chart, and care notes"),
+        new("Nursing.MAR.Administer", "IPD", "Nursing", "MAR", "Administer", "Record Medication Administration Record (MAR) doses"),
+        new("Nursing.Assignment.Manage", "IPD", "Nursing", "Assignment", "Manage", "Assign nurses to inpatient admissions and shifts"),
+
+        // Emergency Department
+        new("Emergency.Case.View", "EMERGENCY", "Emergency", "Case", "View", "View emergency department cases and triage board"),
+        new("Emergency.Case.Register", "EMERGENCY", "Emergency", "Case", "Register", "Register emergency arrivals"),
+        new("Emergency.Triage.Record", "EMERGENCY", "Emergency", "Triage", "Record", "Record emergency triage priority and vitals"),
+        new("Emergency.Treatment.Manage", "EMERGENCY", "Emergency", "Treatment", "Manage", "Manage emergency stabilization notes and IPD admission"),
+        new("Emergency.Case.Close", "EMERGENCY", "Emergency", "Case", "Close", "Discharge or refer emergency department cases"),
+
+        // Accounts & Finance
+        new("Accounts.Account.View", "ACCOUNTS", "Accounts", "Account", "View", "View chart of accounts and general ledger balances"),
+        new("Accounts.Account.Manage", "ACCOUNTS", "Accounts", "Account", "Manage", "Create and manage general ledger accounts"),
+        new("Accounts.Journal.View", "ACCOUNTS", "Accounts", "Journal", "View", "View general ledger journal entries and financial reports"),
+        new("Accounts.Journal.Post", "ACCOUNTS", "Accounts", "Journal", "Post", "Post balanced double-entry general ledger journal entries"),
+
+        // Operation Theatre (OT)
+        new("OT.Schedule.View", "OPERATION_THEATRE", "OT", "Schedule", "View", "View operating theatres and surgery schedules"),
+        new("OT.Schedule.Manage", "OPERATION_THEATRE", "OT", "Schedule", "Manage", "Create OT rooms and schedule/cancel surgeries"),
+        new("OT.Record.Manage", "OPERATION_THEATRE", "OT", "Record", "Manage", "Record pre-op checklists, anesthesia, and operative notes"),
+
+        // Blood Bank
+        new("BloodBank.Inventory.View", "BLOOD_BANK", "BloodBank", "Inventory", "View", "View donors, screened blood bags, and transfusion logs"),
+        new("BloodBank.Donor.Manage", "BLOOD_BANK", "BloodBank", "Donor", "Manage", "Register donors and record bag collection/screening"),
+        new("BloodBank.Bag.Issue", "BLOOD_BANK", "BloodBank", "Bag", "Issue", "Perform cross-match verification and issue blood bags"),
+
+        // Ambulance & Transport
+        new("Ambulance.Vehicle.View", "AMBULANCE", "Ambulance", "Vehicle", "View", "View ambulance fleet and trip dispatch logs"),
+        new("Ambulance.Trip.Dispatch", "AMBULANCE", "Ambulance", "Trip", "Dispatch", "Manage vehicles, dispatch ambulances, and complete trips"),
+
+        // Facility, Maintenance & Biomedical Waste
+        new("Facility.Maintenance.View", "FACILITY", "Facility", "Maintenance", "View", "View biomedical equipment, repair tickets, and waste logs"),
+        new("Facility.Maintenance.Manage", "FACILITY", "Facility", "Maintenance", "Manage", "Register equipment and manage maintenance tickets"),
+        new("Facility.Waste.Record", "FACILITY", "Facility", "Waste", "Record", "Record biomedical waste disposal manifests"),
+
+        // Telemedicine & Patient Portal
+        new("Telemedicine.Session.View", "TELEMEDICINE", "Telemedicine", "Session", "View", "View telemedicine video consultation sessions"),
+        new("Telemedicine.Session.Manage", "TELEMEDICINE", "Telemedicine", "Session", "Manage", "Schedule, start, and complete telemedicine sessions"),
+        new("Telemedicine.Portal.Access", "TELEMEDICINE", "Telemedicine", "Portal", "Access", "Access patient self-service portal, video joins, and feedback")
     ];
 }

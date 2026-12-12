@@ -1,0 +1,112 @@
+@using HMS.Domain.Enums
+@model PatientAllergyIndexViewModel
+@{
+    ViewData["Title"] = "Patient Allergies";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Patient Allergy Registry</h1>
+        <p class="text-muted small mb-0">Documented drug, food, and environmental allergies automatically checked during electronic prescribing.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to Clinical EMR</a>
+</div>
+
+<form method="get" class="card hms-card mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small mb-1">Select Patient</label>
+            <select name="patientId" class="form-select form-select-sm" onchange="this.form.submit()">
+                @foreach (var p in Model.Patients)
+                {
+                    <option value="@p.Id" selected="@(Model.PatientId == p.Id)">@p.FullName (@p.RegistrationNumber)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-primary">Load Allergies</button>
+        </div>
+    </div>
+</form>
+
+@if (Model.PatientId != Guid.Empty)
+{
+    <div class="card hms-card mb-3">
+        <div class="card-header bg-white fw-semibold small">Document Allergy for @Model.PatientName</div>
+        <form asp-action="AddAllergy" method="post" class="card-body row g-2 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="HospitalId" value="@Model.HospitalId" />
+            <input type="hidden" name="PatientId" value="@Model.PatientId" />
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Allergen</label>
+                <input name="Allergen" class="form-control form-control-sm" placeholder="e.g. Penicillin, Aspirin" required />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Type</label>
+                <select name="AllergyType" class="form-select form-select-sm">
+                    <option value="Drug">Drug</option>
+                    <option value="Food">Food</option>
+                    <option value="Environmental">Environmental</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1">Severity</label>
+                <select name="Severity" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<AllergySeverity>()"></select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Reaction</label>
+                <input name="Reaction" class="form-control form-control-sm" placeholder="Rash, anaphylaxis..." />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-danger w-100">Record Allergy</button>
+            </div>
+        </form>
+    </div>
+}
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Allergen</th>
+                    <th>Type</th>
+                    <th>Severity</th>
+                    <th>Reaction</th>
+                    <th>Recorded By</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Allergies.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No allergies documented for this patient.</td></tr>
+                }
+                else
+                {
+                    @foreach (var a in Model.Allergies)
+                    {
+                        <tr>
+                            <td class="fw-semibold small">@a.Allergen</td>
+                            <td class="small">@a.AllergyType</td>
+                            <td><span class="badge @(a.Severity >= AllergySeverity.Severe ? "bg-danger" : "bg-warning text-dark")">@a.Severity</span></td>
+                            <td class="small">@a.Reaction</td>
+                            <td class="small text-muted">@a.RecordedBy (@a.RecordedAtUtc.ToString("dd MMM yyyy"))</td>
+                            <td><span class="badge @(a.IsActive ? "bg-danger" : "bg-secondary")">@(a.IsActive ? "Active" : "Inactive")</span></td>
+                            <td class="text-end">
+                                @if (a.IsActive)
+                                {
+                                    <form asp-action="DeactivateAllergy" asp-route-id="@a.Id" asp-route-patientId="@a.PatientId" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Deactivate</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

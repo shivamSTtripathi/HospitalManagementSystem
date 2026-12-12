@@ -1,0 +1,111 @@
+@using HMS.Application.DTOs
+@using HMS.Domain.Enums
+@model RadiologyOrderDto
+@{
+    ViewData["Title"] = $"Radiology {Model.OrderNumber}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">@Model.ProcedureName <code>@Model.OrderNumber</code> <span class="badge bg-primary ms-2">@Model.Status</span></h1>
+        <p class="text-muted small mb-0">Accession: <code>@Model.AccessionNumber</code> &middot; Modality: @Model.Modality &middot; @Model.PatientName (@Model.PatientRegistrationNumber)</p>
+    </div>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to RIS</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card hms-card mb-3">
+            <div class="card-header bg-white fw-semibold small">Modality Scheduling &amp; DICOM Acquisition</div>
+            <div class="card-body small">
+                <form asp-action="Schedule" asp-route-id="@Model.Id" method="post" class="row g-2 mb-3">
+                    @Html.AntiForgeryToken()
+                    <div class="col-8">
+                        <label class="form-label small mb-1">Scheduled Date/Time (UTC)</label>
+                        <input name="ScheduledAtUtc" type="datetime-local" value="@DateTime.UtcNow.AddHours(1).ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="col-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-sm btn-warning w-100">Schedule</button>
+                    </div>
+                </form>
+
+                <form asp-action="AcquireImage" asp-route-id="@Model.Id" method="post" class="row g-2 border-top pt-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-8">
+                        <input name="StudyInstanceUid" placeholder="Auto-generate DICOM Study UID" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-4">
+                        <button type="submit" class="btn btn-sm btn-info text-dark w-100">Mark Acquired</button>
+                    </div>
+                </form>
+
+                @if (!string.IsNullOrWhiteSpace(Model.StudyInstanceUid))
+                {
+                    <div class="mt-2 p-2 bg-light rounded">
+                        <div><strong>DICOM UID:</strong> <code>@Model.StudyInstanceUid</code></div>
+                        <div><strong>PACS Ref:</strong> <code>@Model.PacsStudyUrl</code></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card hms-card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold small">Diagnostic Report @(Model.Report is not null ? $"({Model.Report.ReportNumber} · {Model.Report.Status})" : "")</span>
+                <div class="d-flex gap-1">
+                    @if (Model.Report is { Status: RadiologyReportStatus.Draft })
+                    {
+                        <form asp-action="VerifyReport" asp-route-id="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-warning">Verify Report</button>
+                        </form>
+                    }
+                    @if (Model.Report is { Status: RadiologyReportStatus.Verified })
+                    {
+                        <form asp-action="ApproveReport" asp-route-id="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-success">Approve Report</button>
+                        </form>
+                    }
+                </div>
+            </div>
+            @if (Model.Report is { Status: RadiologyReportStatus.Approved })
+            {
+                <div class="card-body small">
+                    <div class="alert alert-success py-1">Approved by @Model.Report.ApprovedBy at @Model.Report.ApprovedAtUtc?.ToString("dd MMM yyyy HH:mm") UTC</div>
+                    <p><strong>Technique:</strong> @Model.Report.Technique</p>
+                    <p><strong>Findings:</strong> @Model.Report.Findings</p>
+                    <p><strong>Impression:</strong> @Model.Report.Impression</p>
+                    <p class="mb-0"><strong>Recommendations:</strong> @Model.Report.Recommendations</p>
+                </div>
+            }
+            else
+            {
+                <form asp-action="SaveReportDraft" asp-route-id="@Model.Id" method="post" class="card-body row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Technique</label>
+                        <input name="Technique" value="@Model.Report?.Technique" class="form-control form-control-sm" placeholder="PA & Lateral views..." />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Findings</label>
+                        <textarea name="Findings" rows="3" class="form-control form-control-sm" required>@Model.Report?.Findings</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Impression</label>
+                        <textarea name="Impression" rows="2" class="form-control form-control-sm" required>@Model.Report?.Impression</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small mb-1">Recommendations</label>
+                        <input name="Recommendations" value="@Model.Report?.Recommendations" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-sm btn-primary">Save Draft Report</button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,165 @@
+@using HMS.Domain.Enums
+@model LabIndexViewModel
+@{
+    ViewData["Title"] = "Laboratory (LIS)";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-semibold mb-1">Laboratory Information System (LIS)</h1>
+        <p class="text-muted small mb-0">Order tracking, specimen barcoding, automated range flagging, critical alerts, and two-stage report verification.</p>
+    </div>
+    <a asp-action="Catalog" class="btn btn-sm btn-outline-primary"><i class="bi bi-flask me-1"></i>Test Catalog &amp; Panels</a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Pending Sample</div><div class="h5 fw-bold mb-0">@Model.Dashboard.PendingCollectionCount</div></div></div></div>
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">In Processing</div><div class="h5 fw-bold mb-0">@Model.Dashboard.InProcessingCount</div></div></div></div>
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Awaiting Verify</div><div class="h5 fw-bold mb-0 text-warning">@Model.Dashboard.AwaitingVerificationCount</div></div></div></div>
+    <div class="col-6 col-md"><div class="card hms-card"><div class="card-body py-2"><div class="text-muted small">Approved Reports</div><div class="h5 fw-bold mb-0 text-success">@Model.Dashboard.ApprovedCount</div></div></div></div>
+    <div class="col-12 col-md"><div class="card hms-card border-danger"><div class="card-body py-2"><div class="text-danger small">Open Critical Alerts</div><div class="h5 fw-bold mb-0 text-danger">@Model.Dashboard.UnacknowledgedCriticalAlertsCount</div></div></div></div>
+</div>
+
+@if (Model.OpenAlerts.Count > 0)
+{
+    <div class="card border-danger mb-3">
+        <div class="card-header bg-danger bg-opacity-10 text-danger fw-semibold small">
+            <i class="bi bi-exclamation-octagon-fill me-1"></i>Unacknowledged Critical Lab Results (@Model.OpenAlerts.Count)
+        </div>
+        <div class="list-group list-group-flush">
+            @foreach (var alert in Model.OpenAlerts)
+            {
+                <div class="list-group-item small d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="badge bg-danger me-1">@alert.Severity</span>
+                        <strong>@alert.PatientName</strong> &middot; <code>@alert.OrderNumber</code> &middot; @alert.TestName: <strong>@alert.CriticalValue</strong> (Ref: @alert.ReferenceSummary)
+                    </div>
+                    <form asp-action="AcknowledgeAlert" method="post" class="d-flex gap-1">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="alertId" value="@alert.Id" />
+                        <input name="notes" placeholder="Clinician ack note..." class="form-control form-control-sm" style="width: 180px;" />
+                        <button type="submit" class="btn btn-sm btn-danger">Acknowledge</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="card hms-card mb-3">
+    <div class="card-header bg-white fw-semibold small">Order Laboratory Tests</div>
+    <form asp-action="CreateOrder" method="post" class="card-body row g-2">
+        @Html.AntiForgeryToken()
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Hospital</label>
+            <select name="HospitalId" class="form-select form-select-sm" required>
+                @foreach (var h in Model.Hospitals)
+                {
+                    <option value="@h.Id" selected="@(Model.CreateOrder.HospitalId == h.Id)">@h.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Branch</label>
+            <select name="BranchId" class="form-select form-select-sm" required>
+                @foreach (var b in Model.Branches)
+                {
+                    <option value="@b.Id" selected="@(Model.CreateOrder.BranchId == b.Id)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Department</label>
+            <select name="DepartmentId" class="form-select form-select-sm" required>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.Id" selected="@(Model.CreateOrder.DepartmentId == d.Id)">@d.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Patient</label>
+            <select name="PatientId" class="form-select form-select-sm" required>
+                <option value="">Select Patient...</option>
+                @foreach (var p in Model.Patients)
+                {
+                    <option value="@p.Id">@p.FullName (@p.RegistrationNumber)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Ordering Doctor</label>
+            <select name="DoctorId" class="form-select form-select-sm" required>
+                <option value="">Select Doctor...</option>
+                @foreach (var d in Model.Doctors)
+                {
+                    <option value="@d.Id">Dr. @d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Individual Tests</label>
+            <select name="LabTestMasterIds" multiple class="form-select form-select-sm" size="3">
+                @foreach (var t in Model.Tests)
+                {
+                    <option value="@t.Id">@t.Code - @t.Name (@t.SampleType)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small mb-1">Test Panels / Profiles</label>
+            <select name="LabTestProfileIds" multiple class="form-select form-select-sm" size="3">
+                @foreach (var p in Model.Profiles)
+                {
+                    <option value="@p.Id">@p.ProfileCode - @p.Name (@p.Tests.Count tests)</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Priority</label>
+            <select name="Priority" class="form-select form-select-sm" asp-items="Html.GetEnumSelectList<DiagnosticPriority>()"></select>
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Submit Lab Order</button>
+        </div>
+    </form>
+</div>
+
+<div class="card hms-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Order #</th>
+                    <th>Priority</th>
+                    <th>Patient</th>
+                    <th>Ordering Doctor</th>
+                    <th>Tests</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Orders.Items.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No lab orders found.</td></tr>
+                }
+                else
+                {
+                    @foreach (var o in Model.Orders.Items)
+                    {
+                        <tr class="small">
+                            <td><code>@o.OrderNumber</code><div class="text-muted">@o.OrderedAtUtc.ToString("dd MMM HH:mm") UTC</div></td>
+                            <td><span class="badge @(o.Priority == DiagnosticPriority.Stat ? "bg-danger" : o.Priority == DiagnosticPriority.Urgent ? "bg-warning text-dark" : "bg-secondary")">@o.Priority</span></td>
+                            <td class="fw-semibold">@o.PatientName<div class="text-muted fw-normal">@o.PatientRegistrationNumber</div></td>
+                            <td>Dr. @o.DoctorName</td>
+                            <td>@o.Items.Count test(s)</td>
+                            <td><span class="badge bg-primary">@o.Status</span></td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-outline-primary">Process / Report</a></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

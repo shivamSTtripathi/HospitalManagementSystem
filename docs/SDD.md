@@ -1,8 +1,8 @@
 # Software Design Document (SDD)
 ## Enterprise Hospital Management System (HMS)
 
-**Document Version:** 4.0  
-**Phase:** Phase 4 Completed — Hospital Foundation, OPD & Appointments  
+**Document Version:** 9.0  
+**Phase:** Phase 9 Completed — OT, Blood Bank, HR/Payroll, Ambulance, Maintenance, Telemedicine & Patient Portal  
 **Architecture Style:** Modular Monolith with Clean Architecture
 
 ---
@@ -10,12 +10,12 @@
 ## 1. Architectural Overview
 
 The HMS solution follows a strict **Clean Architecture** layered as a **Modular Monolith**:
-- **`HMS.Domain`**: Entities (Identity, MasterData, Organization, Staff, Patients, OPD/Appointments), Enums, Domain Exceptions, System Role (`66`) & Permission (`140`) Catalogs.
-- **`HMS.Application`**: Service interfaces (`ITransactionExecutor`, `INumberSequenceService`, Phase 3 Organization/Patient/Doctor/Staff/MasterData services, Phase 4 `IDoctorAvailabilityService`, `IAppointmentService`, `IOpdService`, `IConsultationService`, `IOpdQueueNotifier`), DTOs, FluentValidation validators, and Application services (`OpdTimeHelper`, `TenantScopeService`, `AuditService`, etc.).
-- **`HMS.Infrastructure`**: `HmsDbContext`, EF Core configurations & migrations, `NumberSequenceService` using SQL `WITH (UPDLOCK, HOLDLOCK)` inside serializable transactions, `HmsTransactionExecutor` with deadlock & concurrency retry + SQL unique violation mapping (`409 Conflict`), idempotent seeders (`PlatformFoundationSeeder`, `RbacSeeder`, `MasterDataSeeder`), JWT/Cookie Auth, RBAC policy handlers.
-- **`HMS.API`**: Versioned REST APIs (`/api/v1/...`), JWT Bearer authentication (`ClockSkew = Zero`), rate limiting, Swagger/OpenAPI v1, centralized exception handling, and `--provision-super-admin` CLI setup.
-- **`HMS.Web`**: ASP.NET Core MVC with secure HTTP-only cookie auth, 4 dedicated portal logins & dashboards, Hospital/Branch/Department/Doctor/Staff/Patient/MasterData management UIs, Doctor Availability UI, cascading Appointment Book/Calendar/Reschedule UI, live SignalR-enabled OPD Queue Board (`/hubs/opd-queue`), and Clinical Consultation Workspace & History UIs.
-- **`HMS.Tests`**: Isolated LocalDB integration test collection (`HmsIntegrationCollection` -> `HMS_Test_*`) + fast unit tests (`29/29` total passing).
+- **`HMS.Domain`**: Entities spanning Phases 1–9 (Identity, Organization, Patients, OPD, Clinical EMR/IPD/Emergency, Diagnostics, Pharmacy/Inventory, Billing/Insurance/Accounts, Operation Theatre, Blood Bank, HR/Payroll, Ambulance, Maintenance/Waste, Telemedicine & Patient Feedback), Enums, Domain Exceptions, System Role (`66`) & Permission (`197`) Catalogs.
+- **`HMS.Application`**: Service interfaces (`ITransactionExecutor`, `INumberSequenceService`, Phase 3–8 services, Phase 9 `IOperationTheatreService`, `IBloodBankService`, `IHrPayrollService`, `IFacilityOperationsService`, `ITelemedicineProviderAdapter`, `ITelemedicineAndPortalService`), DTOs, FluentValidation validators, and Application services.
+- **`HMS.Infrastructure`**: `HmsDbContext`, EF Core configurations & migrations (9 migrations / 116 tables), `NumberSequenceService` using SQL `WITH (UPDLOCK, HOLDLOCK)` inside serializable transactions, `HmsTransactionExecutor`, `DefaultPacsDicomAdapter`, `DefaultTelemedicineProviderAdapter`, idempotent seeders (`PlatformFoundationSeeder`, `RbacSeeder`, `MasterDataSeeder`), JWT/Cookie Auth, RBAC policy handlers.
+- **`HMS.API`**: Versioned REST APIs (`/api/v1/...`), JWT Bearer authentication (`ClockSkew = Zero`), rate limiting, Swagger/OpenAPI v1 (`799,858` bytes), centralized exception handling, and `--provision-super-admin` CLI setup.
+- **`HMS.Web`**: ASP.NET Core MVC with secure HTTP-only cookie auth, 4 dedicated portal logins & dashboards, Phase 3–8 workspaces, plus Phase 9 OT, Blood Bank, HR/Payroll, Ambulance/Maintenance, Telemedicine, and Patient Health Portal UIs.
+- **`HMS.Tests`**: Isolated LocalDB integration test collection (`HmsIntegrationCollection` -> `HMS_Test_*`) + fast unit tests (`47/47` total passing).
 
 ---
 
